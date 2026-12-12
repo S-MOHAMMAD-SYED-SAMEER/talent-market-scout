@@ -59,8 +59,9 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
   is the model's choice, so two runs of the same request can analyse different postings.
 - **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The
   brief then says there is not enough data instead of guessing.
-- **More than 200 postings is tested with made-up data.** The free API plan cannot return that many in
-  one run, so batching (40 postings per LLM call, then merge) is proven with 250 synthetic postings.
+- **More than 200 postings is tested with made-up data.** A run is capped at 12 credits
+  (about 120 postings) to protect the free plan's 200 per month, so batching (40 postings per LLM
+  call, then merge) is proven with 250 synthetic postings, not with a real run.
 - **The outlook sees demand only.** JSearch does not show how many candidates are available.
 - **Relevance is strict.** A posting counts only if its title contains the role's words, so some
   equivalent titles are missed.

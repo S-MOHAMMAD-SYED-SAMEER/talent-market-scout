@@ -147,7 +147,7 @@ the old conversation. That makes it safe to cut extra tool calls.
 `analyse_batches` sends 40 postings per LLM call. 250 postings make 7 calls, and `merge` joins the
 results. If one batch fails, the others still count and the problem is noted.
 
-The free JSearch plan cannot return 200+ postings within our 12-credit limit, so this is proven with 250
+Our 12-credit limit allows about 120 postings per run, so this is proven with 250
 **made-up** postings in `tests/test_analysis.py`, where the correct totals are known in advance.
 
 ## How pay is read
