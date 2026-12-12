@@ -18,11 +18,15 @@ START -> intake -> check_clarity --clear, or asked twice already--> plan_search
                                                                   |          |      |
                                           enough, or nothing left |          | too few
                                                                   v          v      |
-                              END <- write_brief <- analyse <-----+       broaden --+
+                                                         analyse_batches  broaden --+
+                                                                  |
+                                                                  v
+                                     END <- render <- write_brief <- merge
 ```
 
 **The main rule:** Python makes the numbers, the LLM makes the words. The LLM judges clarity,
-suggests job titles and chooses searches. Counting and limits are plain Python.
+suggests job titles, chooses searches, points at skills and pay text, and words the brief. Every
+number is calculated in Python, and Python checks what the LLM points at.
 
 ## The files
 
@@ -30,13 +34,18 @@ suggests job titles and chooses searches. Counting and limits are plain Python.
 |---|---|
 | `scout/config.py` | Reads `.env` and holds every limit (15 postings, 2 retries, 12 credits ...) |
 | `scout/state.py` | The typed state. Every field has a one-line comment |
-| `scout/llm.py` | Creates Gemini or Claude, and asks for structured answers |
+| `scout/llm.py` | Gemini or Claude, with retries and a fallback to the other one |
 | `scout/schemas.py` | Pydantic models: the exact shape the LLM must answer in |
 | `scout/prompts.py` | All prompt text |
 | `scout/jsearch.py` | Talks to the jobs API: cache, timeout, retries, credit limit |
 | `scout/tools.py` | Wraps the client as the `search_jobs` tool the model can call |
-| `scout/stats.py` | Duplicates, relevance, top employers. No LLM |
-| `scout/nodes.py` | One function per node |
+| `scout/relevance.py` | Which postings count for the role, and why others do not. No LLM |
+| `scout/pay.py` | Checks pay quotes and turns them into yearly numbers. No LLM |
+| `scout/skills.py` | Checks skills and merges spelling variants. No LLM |
+| `scout/stats.py` | Duplicates, recency, salary statistics, confidence, outlook. No LLM |
+| `scout/nodes.py` | Nodes that understand the request and gather postings |
+| `scout/analysis.py` | Nodes that read postings in batches and calculate the numbers |
+| `scout/brief.py` | Nodes that write the brief and turn it into Markdown |
 | `scout/graph.py` | Connects the nodes and holds the two routing decisions |
 | `scout/__main__.py` | The command line |
 | `tests/` | Saved real responses, a fake LLM and a fake server. No network |
@@ -53,8 +62,10 @@ suggests job titles and chooses searches. Counting and limits are plain Python.
 | `search_tool` | no | LangGraph's `ToolNode`. It *runs* the searches the model asked for |
 | `dedupe_and_count` | no | Removes duplicates and off-topic titles, counts what is left |
 | `broaden` | yes | Suggests more titles and, once only, a wider area |
-| `analyse` | no | Simple version for now; the full analysis is Phase 2 |
-| `write_brief` | no | Simple version for now; the Pydantic brief is Phase 2 |
+| `analyse_batches` | yes | Reads 40 postings per call; lists skills and copies the pay text |
+| `merge` | no | Joins the batches and calculates every number |
+| `write_brief` | yes | Words the facts. Python checks the wording and builds the `MarketBrief` |
+| `render` | no | Turns the brief into Markdown |
 
 ## The two decisions (conditional edges)
 
@@ -62,7 +73,7 @@ A conditional edge is a small function that looks at the state and returns the n
 
 1. **`route_after_clarity`**: go to `plan_search` if the request is clear, or if we have already
    asked twice. Otherwise go to `clarify`.
-2. **`route_after_count`**: go to `analyse` if we have at least 15 relevant postings, or both
+2. **`route_after_count`**: go to `analyse_batches` if we have at least 15 relevant postings, or both
    retries are used, or the credits are used. Otherwise go to `broaden`.
 
 Routing functions cannot change the state. That is why `data_is_thin` is set in
@@ -96,7 +107,7 @@ A database checkpointer would fix that.
 - `ToolNode` runs those calls and adds the results to `messages`.
 
 The model chooses the titles, how many searches and how many pages. Python then enforces the
-limits (3 searches, 2 pages) and sets location, country and date from the plan. This was added
+limits (3 searches; 1 page each in the first round, up to 2 later) and sets location, country and date from the plan. This was added
 after a real bug: when the plan was widened to "Texas", the model kept copying "Austin, Texas"
 from its earlier searches, so broadening did nothing.
 
@@ -121,15 +132,76 @@ the old conversation. That makes it safe to cut extra tool calls.
 ## Duplicates and relevance
 
 - **Duplicate:** same JSearch id, or same title + company + location (a repost with a new id).
-- **Relevant:** the posting title contains every word of at least one planned title. "Sr. Data-Analyst
-  (SQL)" matches "data analyst"; "Data Engineer" does not. It is simple and easy to check, but it
-  trusts the planned titles: if the LLM plans a title for a different job, those postings count.
+- **Relevant title:** the posting title must contain every word of the role. "Lead Data Analyst" is a
+  data analyst. "Business Analyst" is not, because "data" is missing. A small table knows that
+  developer = engineer, RN = registered nurse and so on.
+- **The LLM's suggested titles pass the same test**, so a title for another job is never searched.
+- **Seniority:** if the user asked for "senior", titles that say junior or intern are excluded.
+  Titles that say nothing are kept.
+- Every excluded posting keeps its reason, and the run notes show the counts.
+- **Weak spot:** it is strict. "Reporting Analyst" may be the same job as data analyst, but it is
+  not counted.
 
-## Switching the LLM
+## Reading postings in batches
 
-`LLM_PROVIDER` picks Gemini or Claude. Both use LangChain's chat model interface, so no node changes.
-Structured answers use `method="json_schema"` because the Claude default forces a tool call, which
-Claude Sonnet 5.5 does not allow.
+`analyse_batches` sends 40 postings per LLM call. 250 postings make 7 calls, and `merge` joins the
+results. If one batch fails, the others still count and the problem is noted.
+
+The free JSearch plan cannot return 200+ postings within our 12-credit limit, so this is proven with 250
+**made-up** postings in `tests/test_analysis.py`, where the correct totals are known in advance.
+
+## How pay is read
+
+JSearch's salary fields were empty in every posting we saw, but some postings state pay in their text.
+
+1. The LLM returns only a **quote**, for example `"$110,000-$120,000 annually"`.
+2. Python checks that the quote is in that posting, word for word. If not, it is rejected.
+3. Python reads the numbers, currency and period **from the quote**. The model never types a number.
+4. Python converts to one year and one currency (hour x 2080, month x 12 ...). Every conversion is
+   written in the assumptions.
+5. Rejected: text labelled estimated or predicted, amounts with no clear period, and amounts that
+   cannot be a salary (such as "$30 billion").
+
+For each posting we use the middle of its range. From those we take the median and the middle 50%
+(P25 to P75). With fewer than 4 salaries we give no range, because it would mean nothing.
+
+Real example: one posting says "65K80K a month", with the dash missing. The parser reads it as 65K
+to 80K.
+
+## How skills are counted
+
+The LLM lists skills with the exact spelling in the posting. Python drops any skill that is not
+written there, merges variants (Postgres = PostgreSQL, Power-BI = PowerBI), and counts each skill
+once per posting.
+
+## How the brief is written
+
+1. Python builds **facts**: ready sentences with numbers and the count of postings behind them.
+2. The LLM rewrites them in good English (`BriefWording`).
+3. Python compares the numbers. If a sentence has a number that is not in its fact, the Python
+   sentence is used instead and the problem is noted.
+4. Python adds the confidence tag, salary band, skills, outlook and run notes, and builds a
+   `MarketBrief`. Pydantic checks that every field is there and has the right type.
+
+The check covers numbers only. It cannot catch a wrong claim made without a number.
+
+**Confidence** comes from the number of postings behind an insight: High is 30 or more, Medium is 10
+to 29, Low is under 10.
+
+**Hiring outlook** counts three signs that hiring is hard: 15 or more employers, at least half of the
+dated postings from the last 14 days, and at least half of the titles senior. None or one sign is
+Favourable, two is Competitive, three is Hard to fill. With under 10 postings it says Competitive as
+a neutral default and explains why. We only see demand: JSearch does not show how many candidates exist.
+
+## The LLM: switching, retries and fallback
+
+`LLM_PROVIDER` picks which model goes first. Structured answers use `method="json_schema"` because
+the Claude default forces a tool call, which Claude Sonnet 5.5 does not allow.
+
+`ScoutLLM` tries a model 3 times with longer waits (this also covers unusable answers). Then it
+switches to the other provider for the rest of the run and notes it. A used-up *daily* quota is not
+retried, because waiting seconds cannot help. If no model works after postings were found, the run
+still finishes with Python's own sentences.
 
 ## Questions to practise
 
@@ -139,3 +211,7 @@ Claude Sonnet 5.5 does not allow.
 4. Where does the model decide, and where does Python decide?
 5. What happens if JSearch is down for the whole run?
 6. Why 15 postings, and what happens with 14?
+7. How do you know the LLM did not invent a salary, a skill or a number?
+8. Why is "Business Analyst" not counted as "Data Analyst"?
+9. How did you test 250 postings if the API cannot return them?
+10. Why can the same request give a different number of postings? (The model chooses the searches.)
