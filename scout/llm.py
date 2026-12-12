@@ -94,6 +94,7 @@ def get_llm() -> ScoutLLM:
 
 
 # The models' own retries are switched off, because ScoutLLM already retries.
+# No temperature is set: Claude Sonnet 5.5 rejects it, and Gemini 3.5 Flash-Lite ignores it.
 
 
 def make_gemini() -> BaseChatModel:

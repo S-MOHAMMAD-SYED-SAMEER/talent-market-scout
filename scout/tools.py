@@ -31,12 +31,14 @@ def make_search_jobs_tool(client: JSearchClient) -> BaseTool:
         """
         # The query format is fixed here so the same search always hits the cache.
         query = f"{title} jobs in {location}"
+        search = {"query": query, "country": country, "pages": num_pages}
         try:
             postings = client.search(query, country, num_pages, date_posted, remote_only)
         except JSearchError as error:
-            return f"Search failed: {error}", {"postings": [], "error": str(error)}
+            return f"Search failed: {error}", {"search": search, "postings": [], "error": str(error)}
 
         # The model sees a short text; Python gets the full postings in the artifact.
-        return f"Found {len(postings)} postings for '{query}'", {"postings": postings, "error": None}
+        text = f"Found {len(postings)} postings for '{query}'"
+        return text, {"search": search, "postings": postings, "error": None}
 
     return search_jobs

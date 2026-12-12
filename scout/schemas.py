@@ -84,6 +84,7 @@ class Recommendations(BaseModel):
 
 class HiringOutlook(BaseModel):
     rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    confidence: Literal["High", "Medium", "Low"]
     reason: str
 
 
@@ -92,12 +93,21 @@ class QuestionAnswer(BaseModel):
     answer: str
 
 
+class SearchMade(BaseModel):
+    query: str
+    country: str
+    pages: int
+    postings_found: int
+    error: str | None
+
+
 class RunNotes(BaseModel):
     request: str
     questions_and_answers: list[QuestionAnswer]
     postings_analysed: int
     postings_excluded: dict[str, int]  # reason -> number of postings
     pay_quotes_rejected: dict[str, int]  # reason -> number of quotes
+    searches: list[SearchMade]  # every search, in the order it was made
     searches_broadened: list[str]
     assumptions: list[str]
     problems: list[str]

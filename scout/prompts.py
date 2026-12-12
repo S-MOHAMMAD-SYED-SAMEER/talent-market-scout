@@ -51,20 +51,19 @@ already a state or a country, keep it. Never widen a city or state to the whole 
 
 FETCH = """Collect job postings with the search_jobs tool.
 
-Plan:
-- titles: {titles}
+Titles to search now, in this order:
+{titles}
+
+Settings for every search:
 - location: {location}
 - country: {country}
 - date_posted: {date_posted}
 - remote_only: {remote_only}
-- target: {target} relevant postings, {found} found so far
 
-Searches already done (do not repeat them):
-{done}
+We want {target} relevant postings and have {found}.
 
-Call search_jobs up to {max_searches} times in this one reply, once per title, choosing the most \
-useful titles. Each page has up to 10 postings and costs one credit. In this round, num_pages can \
-be at most {max_pages}. If every title is already done, search the first title again with more pages.
+Call search_jobs once for each title above, all in this one reply and in the same order. \
+num_pages can be 1 to {max_pages}; each page has up to 10 postings and costs one credit.
 """
 
 EXTRACT = """Read these {count} job postings. For EVERY posting, return its number, its hard \

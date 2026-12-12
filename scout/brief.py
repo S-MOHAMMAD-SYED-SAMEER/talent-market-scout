@@ -5,6 +5,8 @@ from collections import Counter
 from datetime import date
 from typing import NamedTuple
 
+from langchain_core.messages import ToolMessage
+
 from scout import config, prompts, stats
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.relevance import seniority_level
@@ -16,6 +18,7 @@ from scout.schemas import (
     QuestionAnswer,
     Recommendations,
     RunNotes,
+    SearchMade,
     SourcePosting,
 )
 from scout.state import ScoutState
@@ -137,7 +140,7 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
         job_title = f"{state['seniority']} {state['role']}".strip()
     if job_title.islower():
         job_title = job_title.title()
-    rating, reason = stats.hiring_outlook(analysis["demand"])
+    rating, outlook_confidence, reason = stats.hiring_outlook(analysis["demand"])
     errors = state.get("errors", []) + llm.problems + problems
     brief = MarketBrief(
         role=state["role"],
@@ -150,7 +153,7 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
             salary_band=salary_band(analysis["compensation"]),
             top_skills=[item["skill"] for item in analysis["skills"][: config.TOP_SKILLS]],
         ),
-        hiring_outlook=HiringOutlook(rating=rating, reason=reason),
+        hiring_outlook=HiringOutlook(rating=rating, confidence=outlook_confidence, reason=reason),
         metrics=analysis,
         run_notes=build_run_notes(state, errors),
         sources=build_sources(state),
@@ -173,11 +176,21 @@ def build_run_notes(state: ScoutState, problems: list[str]) -> RunNotes:
         postings_analysed=len(state["postings"]),
         postings_excluded=dict(Counter(posting["reason"] for posting in state["excluded"])),
         pay_quotes_rejected=state["analysis"]["pay_quotes_rejected"],
+        searches=list_searches(state),
         searches_broadened=state.get("broaden_log", []),
         assumptions=state.get("assumptions", []),
         problems=problems,
         jsearch_credits_used=state["credits_used"],
     )
+
+
+def list_searches(state: ScoutState) -> list[SearchMade]:
+    """Every search the agent made, read back from the tool results."""
+    results = [m.artifact for m in state["messages"] if isinstance(m, ToolMessage) and m.artifact]
+    return [
+        SearchMade(**result["search"], postings_found=len(result["postings"]), error=result["error"])
+        for result in results
+    ]
 
 
 def build_sources(state: ScoutState) -> list[SourcePosting]:
@@ -222,7 +235,7 @@ def render(state: ScoutState) -> dict:
         f"- **Skills to lead with:** {', '.join(advice.top_skills) or 'Not enough data'}",
         "",
         f"## Hiring outlook: {outlook.rating}",
-        outlook.reason,
+        f"**[{outlook.confidence}]** {outlook.reason}",
         "",
         "## Run notes",
         f"- **Request:** {notes.request}",
@@ -232,6 +245,10 @@ def render(state: ScoutState) -> dict:
     else:
         lines.append("- **Questions asked:** none, the request was clear")
     lines.append(f"- **Postings analysed:** {notes.postings_analysed} (links are in the JSON file)")
+    for search in notes.searches:
+        pages = "1 page" if search.pages == 1 else f"{search.pages} pages"
+        found = search.error or f"{search.postings_found} postings"
+        lines.append(f"- **Search:** {search.query} ({search.country}, {pages}): {found}")
     lines += [f"- **Excluded:** {count} ({reason})" for reason, count in notes.postings_excluded.items()]
     lines += [f"- **Pay text rejected:** {count} ({reason})" for reason, count in notes.pay_quotes_rejected.items()]
     lines += [f"- **Search broadened:** {note}" for note in notes.searches_broadened]

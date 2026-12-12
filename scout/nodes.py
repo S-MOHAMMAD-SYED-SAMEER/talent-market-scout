@@ -12,7 +12,7 @@ from scout.jsearch import JSearchClient
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.pay import CURRENCY_BY_COUNTRY
 from scout.schemas import ClarityCheck, PlannedSearch
-from scout.state import ScoutState
+from scout.state import ScoutState, SearchPlan
 
 # ---------- 1. Understand the request ----------
 
@@ -104,21 +104,29 @@ def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
     return update
 
 
+def next_titles(plan: SearchPlan, done: list[dict]) -> list[str]:
+    """The planned titles not yet searched in this location, in plan order."""
+    searched = {(call["title"], call["location"]) for call in done}
+    return [title for title in plan["title_variants"] if (title, plan["location"]) not in searched]
+
+
 def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
-    """The model decides which searches to run. ToolNode runs them in the next node."""
+    """The model issues the search calls. ToolNode runs them in the next node."""
     plan = state["search_plan"]
     done = [call["args"] for m in state.get("messages", []) if isinstance(m, AIMessage) for call in m.tool_calls]
+    new_titles = next_titles(plan, done)
+    titles = (new_titles or plan["title_variants"])[: config.MAX_SEARCHES_PER_FETCH]
     max_pages = config.MAX_PAGES_PER_SEARCH if done else 1  # start cheap, go deeper only if needed
+    min_pages = 1 if new_titles else max_pages  # repeating a title only helps with more pages
+
     prompt = prompts.FETCH.format(
-        titles=", ".join(plan["title_variants"]),
+        titles="\n".join(f"{number}. {title}" for number, title in enumerate(titles, start=1)),
         location=plan["location"],
         country=plan["country"],
         date_posted=plan["date_posted"],
         remote_only=plan["remote_only"],
         target=plan["target_postings"],
         found=len(state["postings"]),
-        done="\n".join(f"- {args}" for args in done) or "(none)",
-        max_searches=config.MAX_SEARCHES_PER_FETCH,
         max_pages=max_pages,
     )
     try:
@@ -128,14 +136,19 @@ def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
             raise  # nothing to report on yet
         return {"messages": [AIMessage(content="")], "errors": [f"Could not search further: {error}"]}
 
-    # The model chooses the titles, how many searches and how many pages.
-    # Python enforces the limits, and keeps every search inside the plan.
-    tool_calls = reply.tool_calls[: config.MAX_SEARCHES_PER_FETCH]
-    for call in tool_calls:
-        pages = call["args"].get("num_pages") or 1
-        call["args"]["num_pages"] = min(max(int(pages), 1), max_pages)
-        for setting in ("location", "country", "date_posted", "remote_only"):
-            call["args"][setting] = plan[setting]
+    # The model decides how many searches to make and how many pages to read. Python fixes
+    # the titles, their order and the other settings, so the same plan gives the same searches.
+    tool_calls = reply.tool_calls[: len(titles)]
+    for call, title in zip(tool_calls, titles):
+        pages = min(max(int(call["args"].get("num_pages") or 1), min_pages), max_pages)
+        call["args"] = {
+            "title": title,
+            "location": plan["location"],
+            "country": plan["country"],
+            "num_pages": pages,
+            "date_posted": plan["date_posted"],
+            "remote_only": plan["remote_only"],
+        }
 
     update = {"messages": [AIMessage(content="", tool_calls=tool_calls)]}
     if not tool_calls:

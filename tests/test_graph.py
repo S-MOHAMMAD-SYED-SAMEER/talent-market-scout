@@ -4,6 +4,7 @@ import pytest
 from langgraph.types import Command
 
 from scout.graph import build_graph, route_after_clarity, route_after_count
+from scout.nodes import next_titles
 from tests.conftest import clear_check, fake_jobs, fake_llm, unclear_check
 
 THREAD = {"configurable": {"thread_id": "test-run"}}
@@ -125,19 +126,47 @@ def test_broadened_location_is_really_searched(make_client):
 # ---------- Limits and failures ----------
 
 
-def test_model_cannot_exceed_the_search_limits(make_client):
-    """It asks for 5 searches of 9 pages. Allowed: 3 searches, 1 page first and 2 pages later."""
-    first_round, second_round = fake_jobs("Software Engineer", 8), fake_jobs("Software Engineer", 8, start=8)
-    client, server = make_client(first_round, first_round, first_round, second_round)
+FIVE_TITLES = ["software engineer", "software developer", "backend engineer", "frontend engineer", "java software engineer"]
+
+
+def searches_sent(server) -> list[tuple[str, str]]:
+    """(query, pages) of every request that reached the fake server."""
+    return [(request.url.params["query"], request.url.params["num_pages"]) for request in server.requests]
+
+
+def test_python_fixes_titles_order_and_limits(make_client):
+    """The fake model asks for 5 searches of 9 pages with its own titles. The plan wins."""
+    client, server = make_client(fake_jobs("Software Engineer", 3))
     llm = fake_llm([clear_check()], searches_per_fetch=5, num_pages=9)
+    llm.models[0][1].plans[0] = FIVE_TITLES
     build_graph(llm, client).invoke(REQUEST, THREAD)
 
-    assert [request.url.params["num_pages"] for request in server.requests] == ["1"] * 3 + ["2"] * 3
+    sent = sorted(searches_sent(server)[:3])  # ToolNode may run them at the same time
+    assert sent == sorted((f"{title} jobs in Austin, Texas", "1") for title in FIVE_TITLES[:3])
+    second_round = sorted(searches_sent(server)[3:6])
+    assert second_round == sorted((f"{title} jobs in Texas", "2") for title in FIVE_TITLES[:3])
+
+
+def test_next_titles_skips_only_titles_done_in_this_location():
+    plan = {"title_variants": ["a", "b", "c"], "location": "Texas"}
+    done = [{"title": "a", "location": "Austin"}, {"title": "b", "location": "Texas"}]
+    assert next_titles(plan, done) == ["a", "c"]
+
+
+def test_run_notes_list_every_search(make_client):
+    client, _ = make_client(fake_jobs("Software Engineer", 20))
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
+
+    assert result["brief"]["run_notes"]["searches"] == [
+        {"query": "software engineer jobs in Austin, Texas", "country": "us", "pages": 1, "postings_found": 20, "error": None}
+    ]
+    assert "software engineer jobs in Austin, Texas (us, 1 page): 20 postings" in result["brief_markdown"]
 
 
 def test_run_never_spends_more_than_twelve_credits(make_client):
     client, server = make_client(503)  # every attempt fails but still counts
     llm = fake_llm([clear_check()], searches_per_fetch=3, num_pages=2)
+    llm.models[0][1].plans[0] = FIVE_TITLES
     result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
     spent = sum(int(request.url.params["num_pages"]) for request in server.requests)

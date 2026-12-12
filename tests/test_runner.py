@@ -1,0 +1,34 @@
+"""Start, pause and resume through ScoutRun, and the saved files."""
+
+import json
+
+from scout.runner import ScoutRun, save_brief
+from tests.conftest import clear_check, fake_jobs, fake_llm, unclear_check
+
+
+def test_pause_resume_and_save(make_client, tmp_path):
+    client, _ = make_client(fake_jobs("Software Engineer", 20))
+    run = ScoutRun(fake_llm([unclear_check(), clear_check()]), client)
+    steps = []
+
+    assert run.start("Engineer, Texas", steps.append) == unclear_check().questions
+    assert steps == ["intake", "check_clarity"]
+    assert run.resume(["Software engineer", "Austin, Texas"], steps.append) == []
+    assert steps[-1] == "render"
+
+    files = save_brief(run.brief, run.markdown, tmp_path / "samples")
+    assert [file.name for file in files] == [
+        "software-engineer-austin-texas.json",
+        "software-engineer-austin-texas.md",
+        "software-engineer-austin-texas-questions.md",
+    ]
+    assert json.loads(files[0].read_text(encoding="utf-8")) == run.brief
+    assert "**Answer:** Austin, Texas" in files[2].read_text(encoding="utf-8")
+
+
+def test_clear_request_says_no_questions_were_asked(make_client, tmp_path):
+    client, _ = make_client(fake_jobs("Software Engineer", 20))
+    run = ScoutRun(fake_llm([clear_check()]), client)
+    run.start("Software Engineer, Austin", lambda step: None)
+    questions_file = save_brief(run.brief, run.markdown, tmp_path)[2]
+    assert "asked no questions" in questions_file.read_text(encoding="utf-8")

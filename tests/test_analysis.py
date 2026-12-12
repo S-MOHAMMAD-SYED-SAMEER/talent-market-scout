@@ -187,12 +187,20 @@ def test_confidence_thresholds(count, tag):
         (14, 5, 10, 10, "Competitive"),  # thin data: neutral, never "Favourable"
     ],
 )
-def test_hiring_outlook(postings, employers, recent, senior, rating):
+def test_hiring_outlook_rating(postings, employers, recent, senior, rating):
     numbers = {
         "postings": postings, "employers": employers,
         "recent_share_percent": recent, "senior_share_percent": senior,
     }  # fmt: skip
     assert stats.hiring_outlook(numbers)[0] == rating
+
+
+def test_outlook_is_tentative_below_fifteen_postings():
+    numbers = {"postings": 14, "employers": 14, "recent_share_percent": 90, "senior_share_percent": 90}
+    _, confidence, reason = stats.hiring_outlook(numbers)
+    assert confidence == "Low"
+    assert reason.startswith("Tentative: based on only 14 postings")
+    assert stats.hiring_outlook({**numbers, "postings": 15})[1] == "Medium"
 
 
 # ---------- The brief ----------

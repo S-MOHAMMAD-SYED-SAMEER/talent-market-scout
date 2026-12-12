@@ -78,11 +78,12 @@ def confidence(evidence_count: int) -> str:
     return "Medium" if evidence_count >= config.MEDIUM_CONFIDENCE else "Low"
 
 
-def hiring_outlook(numbers: dict) -> tuple[str, str]:
-    """(rating, one-line reason). Counts three signs that hiring is hard."""
+def hiring_outlook(numbers: dict) -> tuple[str, str, str]:
+    """(rating, confidence, one-line reason). Counts three signs that hiring is hard."""
     count = numbers["postings"]
     if count < config.MIN_POSTINGS:  # thin data can never show "many employers"
-        return "Competitive", f"Neutral default: {count} relevant postings are too few to judge the market."
+        reason = f"Tentative: based on only {count} postings, too few to judge, so this is the neutral default."
+        return "Competitive", "Low", reason
     signs = [
         numbers["employers"] >= config.MANY_EMPLOYERS,
         numbers["recent_share_percent"] >= config.FRESH_SHARE,
@@ -94,4 +95,4 @@ def hiring_outlook(numbers: dict) -> tuple[str, str]:
         f"{numbers['recent_share_percent']}% of dated postings are from the last {config.RECENT_DAYS} days, "
         f"and {numbers['senior_share_percent']}% of titles ask for senior people."
     )
-    return rating, reason
+    return rating, confidence(count), reason
