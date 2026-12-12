@@ -1,0 +1,64 @@
+"""Connects the nodes into a LangGraph StateGraph."""
+
+from functools import partial
+from typing import Literal
+
+from langchain_core.language_models import BaseChatModel
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+from langgraph.prebuilt import ToolNode
+
+from scout import config, nodes
+from scout.jsearch import JSearchClient
+from scout.state import ScoutState
+from scout.tools import make_search_jobs_tool
+
+
+def route_after_clarity(state: ScoutState) -> Literal["clarify", "plan_search"]:
+    """Decision 1: is the request clear, or have we already asked twice?"""
+    if state["is_clear"] or state["clarify_rounds"] >= config.MAX_CLARIFY_ROUNDS:
+        return "plan_search"
+    return "clarify"
+
+
+def route_after_count(state: ScoutState) -> Literal["analyse", "broaden"]:
+    """Decision 2: enough postings, or nothing more we are allowed to try?"""
+    enough = len(state["postings"]) >= config.MIN_POSTINGS
+    retries_used_up = state["broaden_retries"] >= config.MAX_BROADEN_RETRIES
+    credits_used_up = state["credits_used"] >= config.MAX_CREDITS_PER_RUN
+    if enough or retries_used_up or credits_used_up:
+        return "analyse"
+    return "broaden"
+
+
+def build_graph(llm: BaseChatModel, client: JSearchClient) -> CompiledStateGraph:
+    """Build one graph per run. `partial` hands each node the objects it needs."""
+    search_jobs = make_search_jobs_tool(client)
+    graph = StateGraph(ScoutState)
+
+    graph.add_node("intake", nodes.intake)
+    graph.add_node("check_clarity", partial(nodes.check_clarity, llm=llm))
+    graph.add_node("clarify", nodes.clarify)
+    graph.add_node("plan_search", partial(nodes.plan_search, llm=llm))
+    graph.add_node("fetch", partial(nodes.fetch, llm=llm, search_jobs=search_jobs))
+    graph.add_node("search_tool", ToolNode([search_jobs], handle_tool_errors=True))
+    graph.add_node("dedupe_and_count", partial(nodes.dedupe_and_count, client=client))
+    graph.add_node("broaden", partial(nodes.broaden, llm=llm))
+    graph.add_node("analyse", nodes.analyse)
+    graph.add_node("write_brief", nodes.write_brief)
+
+    graph.add_edge(START, "intake")
+    graph.add_edge("intake", "check_clarity")
+    graph.add_conditional_edges("check_clarity", route_after_clarity)
+    graph.add_edge("clarify", "check_clarity")
+    graph.add_edge("plan_search", "fetch")
+    graph.add_edge("fetch", "search_tool")
+    graph.add_edge("search_tool", "dedupe_and_count")
+    graph.add_conditional_edges("dedupe_and_count", route_after_count)
+    graph.add_edge("broaden", "fetch")
+    graph.add_edge("analyse", "write_brief")
+    graph.add_edge("write_brief", END)
+
+    # The checkpointer saves the state after every step, so a paused run can resume.
+    return graph.compile(checkpointer=MemorySaver())
