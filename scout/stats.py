@@ -35,12 +35,17 @@ def age_in_days(posting: Posting, today: date) -> int | None:
         return None
 
 
-def demand(postings: list[Posting], today: date) -> dict:
-    """How many postings, how recent, and who is hiring."""
+def demand(postings: list[Posting], general_ids: set[str], today: date) -> dict:
+    """How many postings, how recent, and who is hiring.
+
+    `general_ids` are postings found by searches without a level word. Seniority is measured
+    only on those: a search for "senior data analyst" would inflate the senior share.
+    """
     employers = Counter(posting["company"] for posting in postings)
     ages = [age for posting in postings if (age := age_in_days(posting, today)) is not None]
     recent = sum(age <= config.RECENT_DAYS for age in ages)
-    senior = sum(seniority_level(posting["title"]) == "senior" for posting in postings)
+    general = [posting for posting in postings if posting["id"] in general_ids]
+    senior = sum(seniority_level(posting["title"]) == "senior" for posting in general)
     return {
         "postings": len(postings),
         "employers": len(employers),
@@ -49,8 +54,9 @@ def demand(postings: list[Posting], today: date) -> dict:
         "recent_postings": recent,
         "recent_share_percent": percent(recent, len(ages)),
         "median_age_days": round(median(ages)) if ages else None,
+        "postings_from_general_searches": len(general),
         "senior_postings": senior,
-        "senior_share_percent": percent(senior, len(postings)),
+        "senior_share_percent": percent(senior, len(general)),
     }
 
 
@@ -93,6 +99,6 @@ def hiring_outlook(numbers: dict) -> tuple[str, str, str]:
     reason = (
         f"{numbers['employers']} employers are hiring for this profile, "
         f"{numbers['recent_share_percent']}% of dated postings are from the last {config.RECENT_DAYS} days, "
-        f"and {numbers['senior_share_percent']}% of titles ask for senior people."
+        f"and {numbers['senior_share_percent']}% of titles in the general searches ask for senior people."
     )
     return rating, confidence(count), reason

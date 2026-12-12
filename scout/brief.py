@@ -33,14 +33,19 @@ class Fact(NamedTuple):
     evidence_count: int  # postings behind it
 
 
-def build_facts(analysis: dict) -> list[Fact]:
+def build_facts(analysis: dict, location: str) -> list[Fact]:
     """The findings the brief may talk about. No evidence means no fact."""
     demand, pay = analysis["demand"], analysis["compensation"]
     total = demand["postings"]
     if not total:
         return []
 
-    facts = [Fact("volume", "demand", f"The search found {total} relevant postings from {demand['employers']} employers.", total)]
+    area = analysis["area_searched"]
+    sentence = f"The search found {total} relevant postings from {demand['employers']} employers in {area}."
+    facts = [Fact("volume", "demand", sentence, total)]
+    if area != location:  # the search was widened, so say how much is really local
+        sentence = f"{analysis['postings_in_location']} of these {total} postings name {location} as their location."
+        facts.append(Fact("local", "demand", sentence, total))
     if demand["postings_with_date"]:
         dated = demand["postings_with_date"]
         sentence = (
@@ -93,15 +98,19 @@ def uses_only(text: str, allowed: str) -> bool:
 def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
     """The LLM words the facts; Python checks the wording and assembles the MarketBrief."""
     analysis = state["analysis"]
-    facts = build_facts(analysis)
+    facts = build_facts(analysis, state["location"])
+    area = analysis["area_searched"]
     all_facts = " ".join(fact.sentence for fact in facts)
     problems = []
 
     wording = None
     if facts:
+        widened = area != state["location"]
+        area_rule = prompts.WIDENED_AREA_RULE.format(area=area, location=state["location"]) if widened else ""
         prompt = prompts.WRITE_BRIEF.format(
             role=state["role"],
             location=state["location"],
+            area_rule=area_rule,
             facts="\n".join(f"- {fact.key}: {fact.sentence}" for fact in facts),
             titles=", ".join(state["search_plan"]["title_variants"]),
         )
@@ -145,6 +154,7 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
     brief = MarketBrief(
         role=state["role"],
         location=state["location"],
+        area_searched=area,
         date=date.today().isoformat(),
         summary=summary,
         insights=insights,
@@ -221,7 +231,7 @@ def render(state: ScoutState) -> dict:
     advice, outlook, notes = brief.recommendations, brief.hiring_outlook, brief.run_notes
     lines = [
         f"# Talent market brief: {brief.role.title()}, {brief.location}",
-        f"*{brief.date}, based on {notes.postings_analysed} relevant job postings*",
+        f"*{brief.date}, based on {notes.postings_analysed} relevant job postings in {brief.area_searched}*",
         "",
         "## Summary",
         brief.summary,

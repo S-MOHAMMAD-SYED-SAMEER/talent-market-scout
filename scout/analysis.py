@@ -3,8 +3,11 @@
 from collections import Counter
 from datetime import date
 
+from langchain_core.messages import ToolMessage
+
 from scout import config, pay, prompts, skills, stats
 from scout.llm import LLMUnavailable, ScoutLLM
+from scout.relevance import is_in_place, seniority_level
 from scout.schemas import BatchFacts
 from scout.state import ExtractedFacts, Posting, ScoutState
 
@@ -48,6 +51,17 @@ def read_batch(batch: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts]:
     return facts
 
 
+def found_by_general_searches(state: ScoutState) -> set[str]:
+    """Ids of postings found by searches that did not ask for a level such as 'senior'."""
+    results = [m.artifact for m in state["messages"] if isinstance(m, ToolMessage) and m.artifact]
+    return {
+        posting["id"]
+        for result in results
+        if not seniority_level(result["search"]["query"])
+        for posting in result["postings"]
+    }
+
+
 def merge(state: ScoutState) -> dict:
     """Combine all batches and compute every number in the brief."""
     postings, currency = state["postings"], state["currency"]
@@ -79,7 +93,9 @@ def merge(state: ScoutState) -> dict:
     return {
         "salaries": salaries,
         "analysis": {
-            "demand": stats.demand(postings, date.today()),
+            "area_searched": state["search_plan"]["location"],
+            "postings_in_location": sum(is_in_place(posting, state["location"]) for posting in postings),
+            "demand": stats.demand(postings, found_by_general_searches(state), date.today()),
             "compensation": stats.compensation(salaries, len(postings), currency),
             "skills": [{"skill": skill, "postings": count} for skill, count in ranked_skills[:15]],
             "postings_read_for_skills": len(extracted),

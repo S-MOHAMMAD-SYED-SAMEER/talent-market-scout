@@ -2,7 +2,7 @@
 
 import pytest
 
-from scout.relevance import is_same_job, keep_same_job_titles, split_relevant
+from scout.relevance import is_in_place, is_same_job, keep_same_job_titles, split_relevant
 
 
 @pytest.mark.parametrize(
@@ -16,6 +16,7 @@ from scout.relevance import is_same_job, keep_same_job_titles, split_relevant
         ("Full Stack Developer", "software engineer", True),
         ("Software Engineer", "frontend developer", False),  # not the other way round
         ("Civil Engineer", "software engineer", False),
+        ("Level 1 SW Engineer", "software engineer", True),
         ("RN - Night Shift", "registered nurse", True),
         ("Data Analyst", "senior data analyst", True),  # seniority is checked separately
     ],
@@ -57,3 +58,16 @@ def test_reasons_are_recorded():
         "different job title",
         "junior role, but the request was for senior",
     ]
+
+
+@pytest.mark.parametrize(
+    "shown, asked, expected",
+    [
+        ("Austin, TX (+1 other)", "Austin, Texas", True),
+        ("Bengaluru, Karnataka", "Bangalore", True),
+        ("Plano, TX", "Austin, Texas", False),
+        ("Anywhere", "Austin, Texas", False),
+    ],
+)
+def test_is_in_place(shown, asked, expected):
+    assert is_in_place({"location": shown}, asked) is expected

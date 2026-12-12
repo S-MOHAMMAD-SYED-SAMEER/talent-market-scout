@@ -7,7 +7,7 @@ from scout.state import Excluded, Posting
 # Different spellings of the same word or job.
 SAME_AS = {
     "developer": "engineer", "programmer": "engineer", "nursing": "nurse",
-    "swe": "software engineer", "sde": "software engineer", "rn": "registered nurse",
+    "sw": "software", "swe": "software engineer", "sde": "software engineer", "rn": "registered nurse",
     "ml": "machine learning", "ai": "artificial intelligence", "bi": "business intelligence",
     "hr": "human resources", "qa": "quality assurance",
 }  # fmt: skip
@@ -45,6 +45,20 @@ def keep_same_job_titles(suggested: list[str], role: str) -> list[str]:
         if is_same_job(title, role) and title.lower() not in [t.lower() for t in titles]:
             titles.append(title)
     return titles
+
+
+# Job sites use the new city names, people often type the old ones.
+NEW_CITY_NAMES = {
+    "bangalore": "bengaluru", "gurgaon": "gurugram", "bombay": "mumbai", "madras": "chennai",
+    "calcutta": "kolkata", "nyc": "new york",
+}  # fmt: skip
+
+
+def is_in_place(posting: Posting, place: str) -> bool:
+    """True if the posting's location names the place: 'Austin, TX' is in 'Austin, Texas'."""
+    city = place.split(",")[0].strip().lower()
+    shown = posting["location"].lower()
+    return bool(city) and (city in shown or NEW_CITY_NAMES.get(city, city) in shown)
 
 
 def seniority_level(text: str) -> str:

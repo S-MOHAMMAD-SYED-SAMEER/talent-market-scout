@@ -130,7 +130,8 @@ class SourcePosting(BaseModel):
 
 class MarketBrief(BaseModel):
     role: str
-    location: str
+    location: str  # the place the user asked for
+    area_searched: str  # wider than location if there were too few postings
     date: str
     summary: str
     insights: list[Insight]

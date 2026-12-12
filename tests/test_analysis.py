@@ -113,7 +113,7 @@ def test_wording_with_an_invented_number_is_replaced(make_client):
     result = build_graph(llm, client).invoke(REQUEST, THREAD)["brief"]
 
     assert "35%" not in result["summary"]
-    assert result["insights"][0]["text"] == "The search found 20 relevant postings from 20 employers."
+    assert result["insights"][0]["text"] == "The search found 20 relevant postings from 20 employers in Austin, Texas."
     assert result["recommendations"]["job_title"] == "Software Engineer"
     assert len(result["run_notes"]["problems"]) == 2
 
@@ -168,7 +168,7 @@ def test_no_salaries_at_all():
 def test_recency_ignores_missing_and_broken_dates():
     dates = ["2026-12-10T00:00:00.000Z", "2026-11-01T00:00:00.000Z", None, "soon"]
     jobs = [to_posting({"job_id": str(n), "job_title": "Analyst", "job_posted_at_datetime_utc": d}) for n, d in enumerate(dates)]
-    result = stats.demand(jobs, today=date(2026, 12, 12))
+    result = stats.demand(jobs, general_ids=set(), today=date(2026, 12, 12))
     assert (result["postings_with_date"], result["recent_postings"], result["recent_share_percent"]) == (2, 1, 50)
 
 
@@ -195,6 +195,13 @@ def test_hiring_outlook_rating(postings, employers, recent, senior, rating):
     assert stats.hiring_outlook(numbers)[0] == rating
 
 
+def test_senior_share_ignores_searches_that_asked_for_seniors():
+    titles = ["Data Analyst", "Senior Data Analyst", "Senior Data Analyst", "Senior Data Analyst"]
+    jobs = [to_posting({"job_id": str(n), "job_title": title}) for n, title in enumerate(titles)]
+    result = stats.demand(jobs, general_ids={"0", "1"}, today=date(2026, 12, 12))  # 2 and 3: "senior" search
+    assert (result["senior_postings"], result["senior_share_percent"]) == (1, 50)
+
+
 def test_outlook_is_tentative_below_fifteen_postings():
     numbers = {"postings": 14, "employers": 14, "recent_share_percent": 90, "senior_share_percent": 90}
     _, confidence, reason = stats.hiring_outlook(numbers)
@@ -215,6 +222,17 @@ def test_brief_matches_the_schema_and_renders_every_section(make_client):
     assert checked.recommendations.salary_band == "USD 120,000 to USD 120,000 a year"
     for heading in ("## Summary", "## Insights", "## Recommendations", "## Hiring outlook: ", "## Run notes"):
         assert heading in result["brief_markdown"]
+
+
+def test_widened_search_says_how_many_postings_are_local(make_client):
+    jobs = synthetic_jobs(10)["data"]["jobs"]  # 10 is too few, so the search widens to Texas
+    for job in jobs[:6]:
+        job["job_location"] = "Dallas, TX"
+    client, _ = make_client({"data": {"jobs": jobs}})
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)["brief"]
+
+    assert (result["location"], result["area_searched"]) == ("Austin, Texas", "Texas")
+    assert "4 of these 10 postings name Austin, Texas as their location." in result["insights"][1]["text"]
 
 
 def test_no_postings_gives_an_honest_brief(make_client):
