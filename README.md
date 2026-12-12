@@ -50,12 +50,13 @@ JSearch credits. A live run spends at most 12 credits; the free plan has 200 per
 
 ## Sample runs
 
-Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers. They were made when
-Claude Sonnet 5.5 still did every step, before the cheaper models took over the reading and planning.
+Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers. They were made
+with the current Claude setup: Haiku 5.5 reads and plans, Sonnet 5.5 writes the wording. Each used saved searches and
+cost about one US cent.
 
 | Request | Pause? | Result |
 |---|---|---|
-| "Data Analyst, Bangalore" | No | 27 postings, pay stated by 1, Competitive |
+| "Data Analyst, Bangalore" | No | 20 postings, pay stated by 1, Competitive |
 | "Engineer, Texas" | Yes, 2 questions (answers: software engineer; Austin, Texas) | 18 postings, pay stated by 7, Hard to fill |
 
 ## Test
@@ -96,7 +97,7 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 - **Runs are similar, not identical.** Temperature 0 is not available: the Claude 5.5 models reject it and
   Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little, and
   more if the fallback model takes over in the middle of a run.
-- **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The
+- **Pay is often missing**, especially in India: 1 of 20 Bangalore data analyst postings stated it. The
   brief then says there is not enough data instead of guessing.
 - **More than 200 postings is tested with made-up data.** A run is capped at 12 credits
   (about 120 postings) to protect the free plan's 200 per month, so batching (40 postings per LLM
