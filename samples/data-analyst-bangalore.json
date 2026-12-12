@@ -1,0 +1,727 @@
+{
+  "role": "data analyst",
+  "location": "Bangalore",
+  "area_searched": "Bangalore",
+  "date": "2026-12-12",
+  "summary": "The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is very limited. The most requested skills are SQL (19 postings) and Python (16 postings).",
+  "insights": [
+    {
+      "topic": "demand",
+      "text": "The search found 27 relevant postings from 26 employers in Bangalore.",
+      "confidence": "Medium",
+      "evidence_count": 27
+    },
+    {
+      "topic": "demand",
+      "text": "12 of 17 dated postings (71%) were posted in the last 14 days.",
+      "confidence": "Medium",
+      "evidence_count": 17
+    },
+    {
+      "topic": "demand",
+      "text": "Only one employer had more than one posting: YuvaIntern (2).",
+      "confidence": "Low",
+      "evidence_count": 2
+    },
+    {
+      "topic": "compensation",
+      "text": "Just 1 of 27 postings (4%) state their pay.",
+      "confidence": "Medium",
+      "evidence_count": 27
+    },
+    {
+      "topic": "compensation",
+      "text": "The only stated pay is INR 870,000 a year.",
+      "confidence": "Low",
+      "evidence_count": 1
+    },
+    {
+      "topic": "skills",
+      "text": "The most requested skills across the 27 postings are SQL (19), Python (16), Power BI (15), Excel (10) and Tableau (8).",
+      "confidence": "Medium",
+      "evidence_count": 25
+    }
+  ],
+  "recommendations": {
+    "job_title": "Data Analyst",
+    "salary_band": "Not enough data: only 1 of the 4 stated salaries needed",
+    "top_skills": [
+      "SQL",
+      "Python",
+      "Power BI",
+      "Excel",
+      "Tableau"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Competitive",
+    "confidence": "Medium",
+    "reason": "26 employers are hiring for this profile, 71% of dated postings are from the last 14 days, and 30% of titles in the general searches ask for senior people."
+  },
+  "metrics": {
+    "area_searched": "Bangalore",
+    "postings_in_location": 27,
+    "demand": {
+      "postings": 27,
+      "employers": 26,
+      "top_employers": [
+        {
+          "name": "YuvaIntern",
+          "postings": 2
+        },
+        {
+          "name": "Thermo Fisher Scientific",
+          "postings": 1
+        },
+        {
+          "name": "NTT DATA  Services",
+          "postings": 1
+        },
+        {
+          "name": "Sutherland Global Service Limited",
+          "postings": 1
+        },
+        {
+          "name": "IFOCUS SYSTEC (INDIA) PVT. LTD.",
+          "postings": 1
+        }
+      ],
+      "postings_with_date": 17,
+      "recent_postings": 12,
+      "recent_share_percent": 71,
+      "median_age_days": 10,
+      "postings_from_general_searches": 10,
+      "senior_postings": 3,
+      "senior_share_percent": 30
+    },
+    "compensation": {
+      "currency": "INR",
+      "period": "year",
+      "postings_with_pay": 1,
+      "disclosure_percent": 4,
+      "median": 870000,
+      "p25": null,
+      "p75": null
+    },
+    "skills": [
+      {
+        "skill": "SQL",
+        "postings": 19
+      },
+      {
+        "skill": "Python",
+        "postings": 16
+      },
+      {
+        "skill": "Power BI",
+        "postings": 15
+      },
+      {
+        "skill": "Excel",
+        "postings": 10
+      },
+      {
+        "skill": "Tableau",
+        "postings": 8
+      },
+      {
+        "skill": "Snowflake",
+        "postings": 5
+      },
+      {
+        "skill": "Databricks",
+        "postings": 4
+      },
+      {
+        "skill": "Pandas",
+        "postings": 4
+      },
+      {
+        "skill": "Azure",
+        "postings": 3
+      },
+      {
+        "skill": "GCP",
+        "postings": 3
+      },
+      {
+        "skill": "NumPy",
+        "postings": 3
+      },
+      {
+        "skill": "AWS",
+        "postings": 2
+      },
+      {
+        "skill": "data profiling",
+        "postings": 2
+      },
+      {
+        "skill": "data warehousing",
+        "postings": 2
+      },
+      {
+        "skill": "ETL",
+        "postings": 2
+      }
+    ],
+    "postings_read_for_skills": 27,
+    "postings_with_top_skills": 25,
+    "pay_quotes_rejected": {}
+  },
+  "run_notes": {
+    "request": "Data Analyst, Bangalore",
+    "questions_and_answers": [],
+    "postings_analysed": 27,
+    "postings_excluded": {
+      "different job title": 3
+    },
+    "pay_quotes_rejected": {},
+    "searches": [
+      {
+        "query": "data analyst jobs in Bangalore",
+        "country": "in",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      },
+      {
+        "query": "senior data analyst jobs in Bangalore",
+        "country": "in",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      },
+      {
+        "query": "junior data analyst jobs in Bangalore",
+        "country": "in",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      }
+    ],
+    "searches_broadened": [],
+    "assumptions": [
+      "Salaries are shown in INR, based on the country",
+      "The postings are a sample: each search returns the first 10 to 20 results, not every open job",
+      "Pay given per month was multiplied by 12 to get a year (1 posting)",
+      "No currency was stated; the country's currency was assumed (1 posting)"
+    ],
+    "problems": [],
+    "jsearch_credits_used": 0
+  },
+  "sources": [
+    {
+      "title": "Data Analyst – Analytics Engineering & AI",
+      "company": "Thermo Fisher Scientific",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-02T00:00:00.000Z",
+      "url": "https://jobs.thermofisher.com/global/en/job/R-01369315/Data-Analyst-Analytics-Engineering-AI",
+      "skills": [
+        "SQL",
+        "Python",
+        "Tableau",
+        "Power BI",
+        "Snowflake",
+        "Teradata",
+        "Hadoop",
+        "AWS",
+        "Azure",
+        "Google Cloud Platform",
+        "Google Analytics",
+        "Adobe Analytics",
+        "SAP",
+        "ETL/ELT",
+        "dimensional modeling"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Business and Data analyst",
+      "company": "NTT DATA  Services",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-25T00:00:00.000Z",
+      "url": "https://careers-inc.nttdata.com/job/Bangalore-Business-and-Data-analyst-KA/1453688600/",
+      "skills": [
+        "SQL",
+        "Python",
+        "Microsoft Excel",
+        "Power BI",
+        "SAS/R",
+        "Databricks",
+        "Snowflake",
+        "Azure/GCP"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "SQL Data Analyst",
+      "company": "Sutherland Global Service Limited",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-08T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/sql-data-analyst-at-sutherland-global-service-limited-4485718309",
+      "skills": [
+        "SQL",
+        "Azure Data Lake",
+        "Databricks",
+        "Azure",
+        "Spark SQL",
+        "Azure Data Lake Storage",
+        "Python",
+        "data profiling",
+        "data mining"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Data Analyst - Powerbi, Power Query",
+      "company": "IFOCUS SYSTEC (INDIA) PVT. LTD.",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-11T00:00:00.000Z",
+      "url": "https://www.shine.com/jobs/data-analyst-powerbi-power-query/ifocus-systec-india-pvt-ltd/20223549",
+      "skills": [
+        "Power BI",
+        "Power Query"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Lead Data Analyst",
+      "company": "7-Eleven Global Solution Center – India",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://in.linkedin.com/jobs/view/lead-data-analyst-at-7-eleven-global-solution-center-%E2%80%93-india-4473200275",
+      "skills": [
+        "SQL",
+        "Python",
+        "Pandas",
+        "NumPy",
+        "PySpark",
+        "Monte Carlo",
+        "Informatica DQ",
+        "Power BI",
+        "Tableau",
+        "Snowflake",
+        "Databricks",
+        "Azure",
+        "AWS",
+        "GCP",
+        "Git"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Data Analyst (Power BI, Python, SQL)- Internal Audit domain, Bangalore",
+      "company": "Talent Leads Consultants",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-08T00:00:00.000Z",
+      "url": "https://www.shine.com/jobs/data-analyst-power-bi-python-sql-internal-audit-domain-bangalore/talent-leads-consultants/20205932",
+      "skills": [
+        "Power BI",
+        "Python",
+        "SQL",
+        "Azure Data Services",
+        "Google Big Query",
+        "Dataproc",
+        "SAP",
+        "Nielsen",
+        "Data Warehouse",
+        "SQL Database"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Analyst- MDM Data Steward",
+      "company": "HARMAN India",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-08T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/analyst-mdm-data-steward-at-harman-india-4497423805",
+      "skills": [
+        "SAP MDG",
+        "Informatica MDM",
+        "Reltio",
+        "Oracle MDM",
+        "SAP S/4HANA",
+        "SQL",
+        "Power BI",
+        "Tableau",
+        "DAMA-DMBOK"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Sr. Data Analyst",
+      "company": "Nxtinnov",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://www.instahyre.com/job-442675-sr-data-analyst-at-nxtinnov-bangalore/",
+      "skills": [
+        "SQL",
+        "Power BI",
+        "Excel",
+        "Python"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Analyst - Data Analytics",
+      "company": "Fidelity Investments",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-20T00:00:00.000Z",
+      "url": "https://www.shine.com/jobs/senior-analyst-data-analytics/fidelity-investments/20101567",
+      "skills": [
+        "Tableau",
+        "Power BI",
+        "SQL",
+        "Snowflake",
+        "Alteryx",
+        "Python",
+        "Github Copilot"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Clinical Data Analyst",
+      "company": "Labcorp",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-07T00:00:00.000Z",
+      "url": "https://www.jobhai.com/technician-clinical-data-analyst-job-in-labcorp-malur-bangalore-3-to-6-plus-years-1796650679-8802251-jid",
+      "skills": [
+        "Microsoft Office",
+        "Word",
+        "Excel",
+        "Outlook"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+      "company": "Euromonitor International",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-07T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/senior-data-analyst-ingredients-6-months-fixed-contract-at-euromonitor-international-4498055848",
+      "skills": [
+        "Excel",
+        "pivot tables",
+        "Power BI",
+        "Tableau",
+        "Python",
+        "SQL",
+        "R",
+        "VBA"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Lead Data Analyst",
+      "company": "Mphasis",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-27T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/senior-lead-data-analyst-at-mphasis-4495574679",
+      "skills": [
+        "Mulesoft",
+        "REST/JSON API",
+        "SOAP/WSDL",
+        "XSL/XSLT",
+        "SAML",
+        "OAUTH",
+        "swagger",
+        "DevOps",
+        "CI/CD"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Data Analyst - Hiring Urgently (Bengaluru)",
+      "company": "Nameless",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://www.shine.com/jobs/senior-data-analyst-hiring-urgently-bengaluru/nameless/19961461",
+      "skills": [
+        "SQL",
+        "MS Excel"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Integrity – Lead Data Analyst, Oil & Gas",
+      "company": "Quest Global",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-10T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/integrity-%E2%80%93-lead-data-analyst-oil-gas-at-quest-global-4499736035",
+      "skills": [
+        "SQL",
+        "SQL Server",
+        "Meridium APM",
+        "Meridium Designer",
+        "Power BI",
+        "SSRS",
+        "Spotfire",
+        "Python",
+        "Java",
+        "IBM ODM",
+        "SAP PM",
+        "Pestra",
+        "Credo",
+        "Microsoft Office Suite",
+        "Microsoft Certified: Power BI Data Analyst Associate"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Sr. Data Analyst - MS Excel",
+      "company": "Yash Technologies",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-16T00:00:00.000Z",
+      "url": "https://www.simplyhired.co.in/job/MohDY7_UnlBnXL-1YSgictcqmxfCjbqTCqXvtVeEhsCw-BjSeD3pXg",
+      "skills": [
+        "Microsoft Excel",
+        "Power Query"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Data Analyst Vacancy (Python, SQL & Power BI)",
+      "company": "Part-Time Bengaluru",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://www.shine.com/jobs/senior-data-analyst-vacancy-python-sql-power-bi/part-time-bengaluru/19963681",
+      "skills": [
+        "Python",
+        "SQL",
+        "Power BI",
+        "Tableau",
+        "Pandas",
+        "NumPy"
+      ],
+      "pay_quote": "65K80K a month",
+      "pay_source": "text",
+      "yearly_pay": 870000
+    },
+    {
+      "title": "Senior Data Insight Analyst",
+      "company": "Albertsons Companies",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://www.instahyre.com/job-435295-senior-data-insight-analyst-at-albertsons-companies-bangalore/",
+      "skills": [
+        "SQL",
+        "Snowflake",
+        "Databricks",
+        "Python",
+        "pandas",
+        "scikit-learn",
+        "statsmodels",
+        "logistic regression",
+        "survival analysis",
+        "uplift modeling",
+        "MMM",
+        "DBSCAN",
+        "CUPED",
+        "diff-in-diff",
+        "synthetic controls"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Lead Data Analyst – Enterprise Data & Analytics",
+      "company": "First Citizens India",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-02T00:00:00.000Z",
+      "url": "https://in.linkedin.com/jobs/view/lead-data-analyst-%E2%80%93-enterprise-data-analytics-at-first-citizens-india-4497603461",
+      "skills": [
+        "SQL",
+        "ETL",
+        "data profiling",
+        "data mapping",
+        "data validation",
+        "data warehousing",
+        "metadata management",
+        "data governance",
+        "BI reporting"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Data Analyst - - GCP Big query",
+      "company": "Capco",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-03T00:00:00.000Z",
+      "url": "https://in.jooble.org/jdp/-2032641088388330500",
+      "skills": [
+        "SQL",
+        "GCP",
+        "BigQuery",
+        "Looker",
+        "LookML",
+        "Data modelling",
+        "ETL",
+        "Data warehousing",
+        "Python"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Data Analytics & Visualization Analyst",
+      "company": "CareerNet Technologies Pvt Ltd",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://www.iitjobs.com/job/senior-data-analytics-visualization-analyst-bengaluru-karnataka-india-643127",
+      "skills": [
+        "SAP Datasphere",
+        "SAP Analytics Cloud",
+        "SAC Planning",
+        "SAP BDC",
+        "Tableau",
+        "Power BI"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Junior Data Analyst – Advanced Excel Internship in Bangalore",
+      "company": "YuvaIntern",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://yuvaintern.com/internship/junior-data-analyst-advanced-excel-intern-internship-in-bangalore",
+      "skills": [
+        "Advanced Excel"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Junior Data Analyst Intern",
+      "company": "Siemens India",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://myinternships.in/internships/siemens-india-junior-data-analyst-intern-bengaluru-18713e",
+      "skills": [
+        "Advanced Excel",
+        "SQL",
+        "Data Analysis",
+        "Power BI",
+        "Statistics",
+        "Data Visualization"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Data Analyst-Junior",
+      "company": "Archgroup",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-12-01T00:00:00.000Z",
+      "url": "https://lucohire.com/jobs/data-analyst-junior-2-locations-666911",
+      "skills": [],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Junior Data Analyst Internship",
+      "company": "confidential",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://careerwood.com/jobs/junior-data-analyst-internship-bangalore-join-innovative-sales-solutions-bangalore",
+      "skills": [
+        "Excel",
+        "SQL",
+        "Python",
+        "R"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Junior Data Analyst – Business Analytics with Python Internship in Bangalore",
+      "company": "YuvaIntern",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": null,
+      "url": "https://yuvaintern.com/internship/junior-data-analyst-business-analytics-with-python-internship-in-bangalore",
+      "skills": [
+        "Python"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Data Analyst Trainee  - Data Analytics, Python, SQL & Power BI",
+      "company": "Nucot",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-30T00:00:00.000Z",
+      "url": "https://bebee.com/in/jobs/data-analyst-trainee-data-analytics-python-sql-power-bi-nucot-bengaluru--t7xk-993254659",
+      "skills": [
+        "Python",
+        "SQL",
+        "NumPy",
+        "Pandas",
+        "Power BI",
+        "Tableau",
+        "Matplotlib",
+        "Seaborn",
+        "Machine Learning"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Financial Data Analyst with SQL and Python",
+      "company": "Moody's",
+      "location": "Bengaluru, Karnataka",
+      "posted_at": "2026-11-20T00:00:00.000Z",
+      "url": "https://www.shine.com/jobs/financial-data-analyst-with-sql-and-python/moodys/20102599",
+      "skills": [
+        "Excel",
+        "Power BI",
+        "SQL",
+        "Python"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    }
+  ]
+}

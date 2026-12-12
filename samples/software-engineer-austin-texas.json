@@ -1,0 +1,640 @@
+{
+  "role": "software engineer",
+  "location": "Austin, Texas",
+  "area_searched": "Austin, Texas",
+  "date": "2026-12-12",
+  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings were posted in the last 14 days. Only 7 of 18 postings state their pay, with a median of USD 177,000 a year. The two most requested skills are Java (12) and AWS (8).",
+  "insights": [
+    {
+      "topic": "demand",
+      "text": "The search found 18 relevant postings from 16 employers in Austin, Texas.",
+      "confidence": "Medium",
+      "evidence_count": 18
+    },
+    {
+      "topic": "demand",
+      "text": "16 of 18 dated postings (89%) were posted in the last 14 days.",
+      "confidence": "Medium",
+      "evidence_count": 18
+    },
+    {
+      "topic": "demand",
+      "text": "Employers with more than one posting are Turing (2) and Charles Schwab (2).",
+      "confidence": "Low",
+      "evidence_count": 4
+    },
+    {
+      "topic": "compensation",
+      "text": "7 of 18 postings (39%) state their pay.",
+      "confidence": "Medium",
+      "evidence_count": 18
+    },
+    {
+      "topic": "compensation",
+      "text": "Based on 7 postings, the median stated pay is USD 177,000 a year, and the middle 50% is USD 160,775 to USD 205,682.",
+      "confidence": "Low",
+      "evidence_count": 7
+    },
+    {
+      "topic": "skills",
+      "text": "The most requested skills across 18 postings are Java (12), AWS (8), React (7), Kubernetes (6) and CI/CD (5).",
+      "confidence": "Medium",
+      "evidence_count": 16
+    }
+  ],
+  "recommendations": {
+    "job_title": "Software Engineer",
+    "salary_band": "USD 160,775 to USD 205,682 a year",
+    "top_skills": [
+      "Java",
+      "AWS",
+      "React",
+      "Kubernetes",
+      "CI/CD"
+    ]
+  },
+  "hiring_outlook": {
+    "rating": "Hard to fill",
+    "confidence": "Medium",
+    "reason": "16 employers are hiring for this profile, 89% of dated postings are from the last 14 days, and 62% of titles in the general searches ask for senior people."
+  },
+  "metrics": {
+    "area_searched": "Austin, Texas",
+    "postings_in_location": 12,
+    "demand": {
+      "postings": 18,
+      "employers": 16,
+      "top_employers": [
+        {
+          "name": "Turing",
+          "postings": 2
+        },
+        {
+          "name": "Charles Schwab",
+          "postings": 2
+        },
+        {
+          "name": "Fathom Management LLC",
+          "postings": 1
+        },
+        {
+          "name": "Procore",
+          "postings": 1
+        },
+        {
+          "name": "CLEAR - Corporate",
+          "postings": 1
+        }
+      ],
+      "postings_with_date": 18,
+      "recent_postings": 16,
+      "recent_share_percent": 89,
+      "median_age_days": 3,
+      "postings_from_general_searches": 13,
+      "senior_postings": 8,
+      "senior_share_percent": 62
+    },
+    "compensation": {
+      "currency": "USD",
+      "period": "year",
+      "postings_with_pay": 7,
+      "disclosure_percent": 39,
+      "median": 177000,
+      "p25": 160775,
+      "p75": 205682
+    },
+    "skills": [
+      {
+        "skill": "Java",
+        "postings": 12
+      },
+      {
+        "skill": "AWS",
+        "postings": 8
+      },
+      {
+        "skill": "React",
+        "postings": 7
+      },
+      {
+        "skill": "Kubernetes",
+        "postings": 6
+      },
+      {
+        "skill": "CI/CD",
+        "postings": 5
+      },
+      {
+        "skill": "Docker",
+        "postings": 5
+      },
+      {
+        "skill": "Python",
+        "postings": 5
+      },
+      {
+        "skill": "REST API",
+        "postings": 5
+      },
+      {
+        "skill": "C#",
+        "postings": 4
+      },
+      {
+        "skill": "Go",
+        "postings": 4
+      },
+      {
+        "skill": "JavaScript",
+        "postings": 4
+      },
+      {
+        "skill": "PostgreSQL",
+        "postings": 4
+      },
+      {
+        "skill": "Spring Boot",
+        "postings": 4
+      },
+      {
+        "skill": "TypeScript",
+        "postings": 4
+      },
+      {
+        "skill": "Angular",
+        "postings": 3
+      }
+    ],
+    "postings_read_for_skills": 18,
+    "postings_with_top_skills": 16,
+    "pay_quotes_rejected": {
+      "labelled as an estimate": 1
+    }
+  },
+  "run_notes": {
+    "request": "Engineer, Texas",
+    "questions_and_answers": [
+      {
+        "question": "What type of engineer are you hiring (e.g. software, civil, mechanical, electrical)?",
+        "answer": "Software engineer"
+      },
+      {
+        "question": "Do you want to search the whole state of Texas, or a specific city such as Houston, Dallas or Austin?",
+        "answer": "Austin, Texas"
+      }
+    ],
+    "postings_analysed": 18,
+    "postings_excluded": {},
+    "pay_quotes_rejected": {
+      "labelled as an estimate": 1
+    },
+    "searches": [
+      {
+        "query": "software engineer jobs in Austin, Texas",
+        "country": "us",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      },
+      {
+        "query": "software developer jobs in Austin, Texas",
+        "country": "us",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      },
+      {
+        "query": "senior software engineer jobs in Austin, Texas",
+        "country": "us",
+        "pages": 1,
+        "postings_found": 10,
+        "error": null
+      }
+    ],
+    "searches_broadened": [],
+    "assumptions": [
+      "Salaries are shown in USD, based on the country",
+      "The postings are a sample: each search returns the first 10 to 20 results, not every open job",
+      "Pay given per hour was multiplied by 2080 to get a year (1 posting)",
+      "No pay period was stated; the amount is only believable per year (2 postings)"
+    ],
+    "problems": [],
+    "jsearch_credits_used": 0
+  },
+  "sources": [
+    {
+      "title": "Remote Software Engineer ($300/hr)",
+      "company": "Turing",
+      "location": "Anywhere",
+      "posted_at": "2026-12-11T00:00:00.000Z",
+      "url": "https://www.linkedin.com/jobs/view/remote-software-engineer-%24300-hr-at-turing-4499793784",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "ReactJS",
+        "C/C++",
+        "Java",
+        "Rust",
+        "Go"
+      ],
+      "pay_quote": "$300/hr",
+      "pay_source": "text",
+      "yearly_pay": 624000
+    },
+    {
+      "title": "Senior Software Engineer (.NET C# and SQL)",
+      "company": "Fathom Management LLC",
+      "location": "Anywhere",
+      "posted_at": "2026-12-10T00:00:00.000Z",
+      "url": "https://www.indeed.com/viewjob?jk=8ea1e6b7fd5e8eea",
+      "skills": [
+        "C#",
+        ".NET",
+        ".NET Core",
+        "ASP.NET Core",
+        "SQL Server",
+        "T-SQL",
+        "Entity Framework",
+        "REST APIs",
+        "Git",
+        "Visual Studio",
+        "CI/CD",
+        "Azure",
+        "AWS",
+        "Microservices",
+        "Unit Testing"
+      ],
+      "pay_quote": "$110,000–$120,000 annually",
+      "pay_source": "text",
+      "yearly_pay": 115000
+    },
+    {
+      "title": "Staff Software Engineer",
+      "company": "Procore",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-09T00:00:00.000Z",
+      "url": "https://careers.procore.com/jobs/staff-software-engineer-austin-texas-united-states-a7336ec6-0291-437e-bae3-02c16f8a1ae1",
+      "skills": [
+        "Ruby on Rails",
+        "React",
+        "TypeScript",
+        "PostgreSQL",
+        "Java",
+        "Angular",
+        "Object-Oriented Programming",
+        "Test-Driven Development (TDD)",
+        "Service-Oriented Architecture",
+        "REST",
+        "GraphQL"
+      ],
+      "pay_quote": "168,560.00 - 231,770.00 USD Annual",
+      "pay_source": "text",
+      "yearly_pay": 200165
+    },
+    {
+      "title": "Software Development Engineer II",
+      "company": "CLEAR - Corporate",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-09T00:00:00.000Z",
+      "url": "https://www.indeed.com/viewjob?jk=165c115eaa5ca19c",
+      "skills": [
+        "Java",
+        "React",
+        "Typescript",
+        "Python",
+        "AWS",
+        "Docker",
+        "Kubernetes",
+        "GitHub",
+        "CI/CD"
+      ],
+      "pay_quote": "$163,500 – $190,500",
+      "pay_source": "text",
+      "yearly_pay": 177000
+    },
+    {
+      "title": "Senior AI Software Engineer with Java",
+      "company": "PURVIEW",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-10T00:00:00.000Z",
+      "url": "https://www.linkedin.com/jobs/view/senior-ai-software-engineer-with-java-at-purview-4499697569",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "Spring Framework",
+        "REST APIs",
+        "Microservices",
+        "Kafka",
+        "SQL",
+        "Git",
+        "Docker",
+        "Kubernetes",
+        "Jenkins",
+        "GitHub Actions",
+        "GitLab CI/CD",
+        "AWS"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Software Engineer, Developer Platform",
+      "company": "Chainguard",
+      "location": "Anywhere",
+      "posted_at": "2026-12-10T00:00:00.000Z",
+      "url": "https://www.indeed.com/viewjob?jk=e437f0c27760e45c",
+      "skills": [
+        "Go (Golang)",
+        "CI/CD",
+        "GitHub Actions",
+        "Argo Workflows",
+        "Buildkite",
+        "Kubernetes",
+        "OCI",
+        "RAG",
+        "DORA",
+        "SPACE"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Software Engineer, AI Solutions Engineering - Enterprise Architecture",
+      "company": "Charles Schwab",
+      "location": "Austin, TX  (+1 other)",
+      "posted_at": "2026-12-01T00:00:00.000Z",
+      "url": "https://www.schwabjobs.com/job/austin/senior-software-engineer-ai-solutions-engineering-enterprise-architecture/33727/98059247040",
+      "skills": [
+        "MCP",
+        "retrieval-augmented generation",
+        "embeddings",
+        "vector search",
+        "domain-driven design",
+        "NoSQL",
+        "prompt/context engineering"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Software Engineer - Platform Billing Experience",
+      "company": "Elastic",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-07T00:00:00.000Z",
+      "url": "https://www.careerbuilder.com/job-details/senior-software-engineer-platform-billing-experience-austin-tx--4e60bf59-8bf6-41c8-a61b-79aa4d709b89",
+      "skills": [
+        "AWS",
+        "GCP",
+        "Azure",
+        "React",
+        "Elasticsearch",
+        "APIs"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Backend Software Engineer - Commercial Software",
+      "company": "General Motors",
+      "location": "Austin, TX  (+1 other)",
+      "posted_at": "2026-11-23T00:00:00.000Z",
+      "url": "https://search-careers.gm.com/en/jobs/jr-202620086/senior-backend-software-engineer-commercial-software/",
+      "skills": [
+        "Java",
+        "Scala",
+        "Kotlin",
+        "SpringBoot",
+        "NoSQL",
+        "Azure",
+        "AWS",
+        "GCP"
+      ],
+      "pay_quote": "$153,200 - $269,200",
+      "pay_source": "text",
+      "yearly_pay": 211200
+    },
+    {
+      "title": "Software Engineer I (C#, .NET)",
+      "company": "RWE Americas",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-08T00:00:00.000Z",
+      "url": "https://www.indeed.com/viewjob?jk=6e4969685ff34f3b",
+      "skills": [
+        "C#",
+        ".NET",
+        "MediatR",
+        "JavaScript",
+        "TypeScript",
+        "React",
+        "Vite",
+        "CSS",
+        "SQL Server",
+        "PostgreSQL",
+        "Azure Databricks",
+        "Microsoft Fabric",
+        "REST APIs",
+        "RabbitMQ",
+        "Azure Service Bus"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Java Full Stack Developer / Java Developer with AI Exp - C2C is allowed",
+      "company": "Gemini Solutions Pvt Ltd",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-11T15:00:00.000Z",
+      "url": "https://www.linkedin.com/jobs/view/java-full-stack-developer-java-developer-with-ai-exp-c2c-is-allowed-at-gemini-solutions-pvt-ltd-4499157929",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "Microservices Architecture",
+        "Angular",
+        "React",
+        "TypeScript",
+        "REST APIs",
+        "AWS S3",
+        "PostgreSQL",
+        "Snowflake",
+        "GitHub",
+        "CI/CD",
+        "JIRA",
+        "GitHub Copilot"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Software Engineer III – Digital Services",
+      "company": "Frost Bank",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-07T00:00:00.000Z",
+      "url": "https://www.simplyhired.com/job/6umV2-lUO0u2ZZJLpcwhOdekVz_d6ckkKCoy1UknSw0vdtn_15uyXQ",
+      "skills": [
+        "Java",
+        "Spring Boot",
+        "Angular",
+        "SQL",
+        "Docker",
+        "Kubernetes",
+        "OpenShift",
+        "Splunk",
+        "Dynatrace",
+        "Prometheus",
+        "Grafana",
+        "ELK",
+        "Jenkins",
+        "GitHub Actions",
+        "Kotlin"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Software Dev Engineer II - AMZ10587268",
+      "company": "Amazon Web Services, Inc.",
+      "location": "Austin, TX",
+      "posted_at": "2026-11-18T00:00:00.000Z",
+      "url": "https://www.amazon.jobs/en/jobs/10608038/software-dev-engineer-ii-amz10587268",
+      "skills": [
+        "C#",
+        "C++",
+        "Java",
+        "Perl",
+        "Object Oriented Design"
+      ],
+      "pay_quote": "$143,700/year to $194,400/year",
+      "pay_source": "text",
+      "yearly_pay": 169050
+    },
+    {
+      "title": "Remote Senior Software Developer",
+      "company": "Turing",
+      "location": "Anywhere",
+      "posted_at": "2026-12-11T00:00:00.000Z",
+      "url": "https://www.linkedin.com/jobs/view/remote-senior-software-developer-at-turing-4499794548",
+      "skills": [
+        "Python",
+        "JavaScript",
+        "ReactJS",
+        "C/C++",
+        "Java",
+        "Rust",
+        "Go"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Software Engineer - Remote",
+      "company": "Levi, Ray & Shoup",
+      "location": "Anywhere",
+      "posted_at": "2026-12-08T00:00:00.000Z",
+      "url": "https://www.monster.com/job-openings/senior-software-engineer-remote-austin-tx--4aa0d3bc-2763-4cf2-8b12-13fa3d618ff0",
+      "skills": [
+        "C#",
+        "ASP.NET Core",
+        "EF Core",
+        "SQL",
+        "stored procedures",
+        "Azure SQL",
+        "Azure DevOps",
+        "Git",
+        "Docker",
+        "infrastructure as code"
+      ],
+      "pay_quote": "$125,000 -$180,000 annual salary",
+      "pay_source": "text",
+      "yearly_pay": 152500
+    },
+    {
+      "title": "Senior Software Engineer, Test Automation",
+      "company": "Natera",
+      "location": "Anywhere",
+      "posted_at": "2026-12-09T00:00:00.000Z",
+      "url": "https://www.indeed.com/viewjob?jk=d767edba03e1a324",
+      "skills": [
+        "Java",
+        "Python",
+        "Go",
+        "Playwright",
+        "Docker",
+        "Kubernetes",
+        "Apache Kafka",
+        "AWS SQS/SNS",
+        "AWS",
+        "S3",
+        "Lambdas",
+        "CloudWatch",
+        "OpenAPI/Swagger",
+        "Avro",
+        "Gherkin"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Senior Lead Software Engineer – Java/Backend",
+      "company": "Charles Schwab",
+      "location": "Austin, TX  (+1 other)",
+      "posted_at": "2026-12-03T00:00:00.000Z",
+      "url": "https://www.schwabjobs.com/job/austin/senior-lead-software-engineer-java-backend/33727/104085367392",
+      "skills": [
+        "Java",
+        "Spring Framework",
+        "CI/CD",
+        "Pivotal Cloud Foundry (PCF)",
+        "AWS",
+        "Google Cloud Platform (GCP)",
+        "MongoDB",
+        "Aerospike",
+        "PostgreSQL",
+        "GitHub Copilot",
+        "Claude Code",
+        "Test-Driven Development (TDD)",
+        "Kafka",
+        "RabbitMQ",
+        "Jira"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    },
+    {
+      "title": "Sr. Staff Software Engineer (Sr Consultant)",
+      "company": "810 Visa Technology and Operations LLC",
+      "location": "Austin, TX",
+      "posted_at": "2026-12-10T00:00:00.000Z",
+      "url": "https://visa.wd5.myworkdayjobs.com/en-US/Visa/job/US---Austin-TX/Sr-Staff-Software-Engineer--Sr-Consultant-_REF091231W",
+      "skills": [
+        "Java EE",
+        "Spring",
+        "JavaScript",
+        "Terraform",
+        "AWS",
+        "Java",
+        "Go",
+        "Python",
+        "Kafka",
+        "DynamoDB",
+        "MySQL",
+        "MSSQL",
+        "Aurora",
+        "Kubernetes",
+        "Maven/Gradle/Jenkins"
+      ],
+      "pay_quote": null,
+      "pay_source": null,
+      "yearly_pay": null
+    }
+  ]
+}
