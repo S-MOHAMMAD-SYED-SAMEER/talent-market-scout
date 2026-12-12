@@ -70,6 +70,8 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 - **JSearch instead of Adzuna.** Adzuna's free access was too small for this project. Only stated pay
   is used, never JSearch's salary estimates.
 
+- **Batches run side by side.** Postings are read 40 at a time with LangGraph's `Send`, at most 4 batches at once.
+
 ## Confidence tags
 
 | Tag | Postings behind the insight | Why |

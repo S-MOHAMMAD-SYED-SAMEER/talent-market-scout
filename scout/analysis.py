@@ -9,38 +9,36 @@ from scout import config, pay, prompts, skills, stats
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.relevance import is_in_place, seniority_level
 from scout.schemas import BatchFacts
-from scout.state import ExtractedFacts, Posting, ScoutState
+from scout.state import Batch, ExtractedFacts, Posting, ScoutState
 
 
-def split_into_batches(postings: list[Posting]) -> list[list[Posting]]:
+def split_batches(state: ScoutState) -> dict:
     """Small groups, so each LLM call stays well inside the context window."""
-    size = config.BATCH_SIZE
-    return [postings[start : start + size] for start in range(0, len(postings), size)]
+    postings, size = state["postings"], config.BATCH_SIZE
+    groups = [postings[start : start + size] for start in range(0, len(postings), size)]
+    return {"batches": [Batch(number=number, postings=group) for number, group in enumerate(groups, start=1)]}
 
 
-def analyse_batches(state: ScoutState, llm: ScoutLLM) -> dict:
-    """For each batch, the LLM lists skills and copies the pay text of every posting."""
-    extracted, errors = [], []
-    for number, batch in enumerate(split_into_batches(state["postings"]), start=1):
-        try:
-            facts = read_batch(batch, llm)
-        except LLMUnavailable as error:  # keep the batches that did work
-            errors.append(f"Batch {number} could not be read: {error}")
-            continue
-        extracted += facts
-        if len(facts) < len(batch):
-            errors.append(f"Batch {number}: the model skipped {len(batch) - len(facts)} of {len(batch)} postings")
-    return {"extracted": extracted, "errors": errors}
+def read_batch(batch: Batch, llm: ScoutLLM) -> dict:
+    """Runs once per batch, side by side. The LLM lists skills and copies the pay text."""
+    number, total = batch["number"], len(batch["postings"])
+    try:
+        facts = extract_facts(batch["postings"], llm)
+    except LLMUnavailable as error:  # the other batches still count
+        return {"errors": [f"Batch {number} could not be read: {error}"]}
+    if len(facts) < total:
+        return {"extracted": facts, "errors": [f"Batch {number}: the model skipped {total - len(facts)} of {total} postings"]}
+    return {"extracted": facts}
 
 
-def read_batch(batch: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts]:
+def extract_facts(postings: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts]:
     """One LLM call. Short numbers stand in for the long JSearch ids."""
-    by_number = dict(enumerate(batch, start=1))
+    by_number = dict(enumerate(postings, start=1))
     text = "\n\n".join(
         f"### Posting {number}\nTitle: {posting['title']}\n{posting['description']}"
         for number, posting in by_number.items()
     )
-    reply = llm.ask(BatchFacts, prompts.EXTRACT.format(count=len(batch), postings=text))
+    reply = llm.ask(BatchFacts, prompts.EXTRACT.format(count=len(postings), postings=text))
 
     facts = []
     for item in reply.postings:

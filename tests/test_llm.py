@@ -1,5 +1,8 @@
 """Retries and the fallback to the second provider. No real model is called."""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+
 import pytest
 from tenacity import wait_none
 
@@ -62,3 +65,19 @@ def test_unusable_answer_is_retried():
 def test_clear_error_when_every_model_fails():
     with pytest.raises(LLMUnavailable, match="gemini failed"):
         make(ScriptedModel(RuntimeError("down"))).ask(PlannedSearch, "plan")
+
+
+def test_batches_failing_together_switch_only_once():
+    """Both batches see the first model fail at the same moment. Neither may skip the second model."""
+    failing_together = Barrier(2, timeout=10)
+
+    class FailsTogether(ScriptedModel):
+        def invoke(self, prompt):
+            failing_together.wait()
+            raise RuntimeError("PerDay quota used up")  # not retried, so each batch fails once
+
+    llm = make(FailsTogether(), ScriptedModel(PLAN))
+    with ThreadPoolExecutor(2) as pool:
+        answers = list(pool.map(lambda prompt: llm.ask(PlannedSearch, prompt), ["batch 1", "batch 2"]))
+    assert answers == [PLAN, PLAN]
+    assert len(llm.problems) == 1

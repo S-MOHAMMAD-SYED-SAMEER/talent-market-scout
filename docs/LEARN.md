@@ -5,26 +5,39 @@ The agent is a flowchart. Each box (a **node**) is one Python function that does
 boxes, and every box reads it and returns only the fields it changed.
 
 ```
-START -> intake -> check_clarity --clear, or asked twice already--> plan_search
-                     ^       |                                       |      |
-                     |    unclear                   only if the user |      |
-                     +--- clarify (PAUSE)            wants to check  v      |
-                                                  review_plan (PAUSE)|      |
-                                                                     v      v
-                                                                      fetch <-------+
-                                                                        |           |
-                                                                        v           |
-                                                                   search_tool      |
-                                                                        |           |
-                                                                        v           |
-                                                                dedupe_and_count    |
-                                                                  |          |      |
-                                          enough, or nothing left |          | too few
-                                                                  v          v      |
-                                                         analyse_batches  broaden --+
-                                                                  |
-                                                                  v
-                                     END <- render <- write_brief <- merge
+START
+  |
+intake
+  |
+check_clarity <------------------+
+  |                              |
+  +-- unclear --> clarify -------+     PAUSE 1: questions, at most twice
+  |
+choose_currency                        reads and writes the long-term memory
+  |
+plan_search
+  |
+  +-- only if asked --> review_plan    PAUSE 2: approve or edit the plan
+  |                          |
+fetch <----------------------+---+
+  |                              |
+search_tool                      |
+  |                              |
+dedupe_and_count                 |
+  |                              |
+  +-- too few --> broaden -------+     at most twice
+  |
+split_batches
+  |   \   \
+read_batch (one copy per batch, side by side)
+  |   /   /
+merge                                  waits for all batches
+  |
+write_brief
+  |
+render
+  |
+END
 ```
 
 **The main rule:** Python makes the numbers, the LLM makes the words. The LLM judges clarity,
@@ -70,7 +83,8 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `search_tool` | no | LangGraph's `ToolNode`. It *runs* the searches the model asked for |
 | `dedupe_and_count` | no | Removes duplicates and off-topic titles, counts what is left |
 | `broaden` | yes | Suggests more titles and, once only, a wider area |
-| `analyse_batches` | yes | Reads 40 postings per call; lists skills and copies the pay text |
+| `split_batches` | no | Puts the postings into groups of 40 |
+| `read_batch` | yes | Reads one group; lists skills and copies the pay text. Runs once per group, side by side |
 | `merge` | no | Joins the batches and calculates every number |
 | `write_brief` | yes | Words the facts. Python checks the wording and builds the `MarketBrief` |
 | `render` | no | Turns the brief into Markdown |
@@ -82,7 +96,7 @@ A conditional edge is a small function that looks at the state and returns the n
 1. **`route_after_clarity`**: go to `choose_currency` if the request is clear, or if we have already
    asked twice. Otherwise go to `clarify`.
 2. **`route_after_plan`**: go to `review_plan` if the user asked to check the plan, otherwise to `fetch`.
-3. **`route_after_count`**: go to `analyse_batches` if we have at least 15 relevant postings, or both
+3. **`route_after_count`**: go to `split_batches` if we have at least 15 relevant postings, or both
    retries are used, or the credits are used. Otherwise go to `broaden`.
 
 Routing functions cannot change the state. That is why `data_is_thin` is set in
@@ -180,7 +194,17 @@ conversation. That makes it safe to cut or change tool calls.
 
 ## Reading postings in batches
 
-`analyse_batches` sends 40 postings per LLM call. 250 postings make 7 calls, and `merge` joins the
+`split_batches` makes groups of 40. `send_batches` returns one `Send("read_batch", batch)` per group, and LangGraph runs
+a copy of `read_batch` for each, side by side. `merge` starts when all of them are done.
+
+- Each copy gets only its own batch, not the whole state.
+- They all add to `extracted`. That works because the field has the `add` reducer; without it, LangGraph would
+  refuse several writes to one field in the same step.
+- At most 4 run at once (`max_concurrency`), to respect rate limits.
+- If two batches see a model fail at the same moment, a lock makes sure the fallback switches only once.
+
+With 120 real postings (3 batches), reading took 30 seconds instead of 86. A normal run has one batch, so it gains
+nothing there. 250 postings make 7 calls, and `merge` joins the
 results. If one batch fails, the others still count and the problem is noted.
 
 Our 12-credit limit allows about 120 postings per run, so this is proven with 250
@@ -276,4 +300,5 @@ still finishes with Python's own sentences.
 11. Why does the web page keep `ScoutRun` in `st.session_state`?
 12. Why is the senior share not counted on every posting?
 13. What is the difference between the checkpointer and the store?
-14. Why is the plan review optional, and what happens if the user deletes every title?
+14. How does `merge` know that all batches are finished?
+15. Why is the plan review optional, and what happens if the user deletes every title?

@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Callable
+from threading import Lock
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage
@@ -31,6 +32,7 @@ class ScoutLLM:
         self.retry_wait = retry_wait
         self.current = 0  # index of the model in use
         self.problems: list[str] = []  # shown in the run notes
+        self._lock = Lock()  # several batches may call the model at once
 
     def ask(self, schema: type[BaseModel], prompt: str) -> BaseModel:
         """Return a filled Pydantic object instead of free text.
@@ -48,7 +50,8 @@ class ScoutLLM:
 
     def _call(self, request: Callable[[BaseChatModel], object]):
         while True:
-            name, model = self.models[self.current]
+            tried = self.current
+            name, model = self.models[tried]
             retrying = Retrying(
                 retry=retry_if_exception(worth_retrying),
                 stop=stop_after_attempt(MAX_ATTEMPTS),
@@ -59,10 +62,12 @@ class ScoutLLM:
                 return retrying(self._ask_once, request, model)
             except Exception as error:  # providers raise many different types
                 problem = f"{name} failed ({describe(error)})"
-                if self.current + 1 == len(self.models):
+                if tried + 1 == len(self.models):
                     raise LLMUnavailable(problem) from error
-                self.current += 1
-                self.problems.append(f"{problem}; switched to {self.models[self.current][0]}")
+                with self._lock:
+                    if self.current == tried:  # otherwise another batch has already switched
+                        self.current += 1
+                        self.problems.append(f"{problem}; switched to {self.models[self.current][0]}")
 
     @staticmethod
     def _ask_once(request, model):

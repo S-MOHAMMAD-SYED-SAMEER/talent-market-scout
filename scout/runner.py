@@ -30,7 +30,10 @@ class ScoutRun:
         self.llm = llm
         self.client = client
         self.graph = build_graph(llm, client, store)
-        self.thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
+        self.thread = {
+            "configurable": {"thread_id": str(uuid.uuid4())},  # names the saved run
+            "max_concurrency": config.MAX_PARALLEL_CALLS,
+        }
         self.pauses = 0  # how many times this run has stopped for the user
 
     def start(self, request: str, on_step: Callable[[str], None], review_plan: bool = False) -> dict | None:

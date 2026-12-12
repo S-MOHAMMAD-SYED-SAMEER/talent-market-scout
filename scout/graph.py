@@ -9,6 +9,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.store.base import BaseStore
 from langgraph.store.memory import InMemoryStore
+from langgraph.types import Send
 
 from scout import analysis, brief, config, nodes
 from scout.jsearch import JSearchClient
@@ -29,14 +30,19 @@ def route_after_plan(state: ScoutState) -> Literal["review_plan", "fetch"]:
     return "review_plan" if state["wants_plan_review"] else "fetch"
 
 
-def route_after_count(state: ScoutState) -> Literal["analyse_batches", "broaden"]:
+def route_after_count(state: ScoutState) -> Literal["split_batches", "broaden"]:
     """Decision 2: enough postings, or nothing more we are allowed to try?"""
     enough = len(state["postings"]) >= config.MIN_POSTINGS
     retries_used_up = state["broaden_retries"] >= config.MAX_BROADEN_RETRIES
     credits_used_up = state["credits_used"] >= config.MAX_CREDITS_PER_RUN
     if enough or retries_used_up or credits_used_up:
-        return "analyse_batches"
+        return "split_batches"
     return "broaden"
+
+
+def send_batches(state: ScoutState) -> list[Send] | Literal["merge"]:
+    """Start one copy of `read_batch` per batch. They run side by side; `merge` waits for all."""
+    return [Send("read_batch", batch) for batch in state["batches"]] or "merge"
 
 
 def build_graph(llm: ScoutLLM, client: JSearchClient, store: BaseStore | None = None) -> CompiledStateGraph:
@@ -57,7 +63,8 @@ def build_graph(llm: ScoutLLM, client: JSearchClient, store: BaseStore | None = 
     graph.add_node("search_tool", ToolNode([search_jobs], handle_tool_errors=True))
     graph.add_node("dedupe_and_count", partial(nodes.dedupe_and_count, client=client))
     graph.add_node("broaden", partial(nodes.broaden, llm=llm))
-    graph.add_node("analyse_batches", partial(analysis.analyse_batches, llm=llm))
+    graph.add_node("split_batches", analysis.split_batches)
+    graph.add_node("read_batch", partial(analysis.read_batch, llm=llm))
     graph.add_node("merge", analysis.merge)
     graph.add_node("write_brief", partial(brief.write_brief, llm=llm))
     graph.add_node("render", brief.render)
@@ -73,7 +80,8 @@ def build_graph(llm: ScoutLLM, client: JSearchClient, store: BaseStore | None = 
     graph.add_edge("search_tool", "dedupe_and_count")
     graph.add_conditional_edges("dedupe_and_count", route_after_count)
     graph.add_edge("broaden", "fetch")
-    graph.add_edge("analyse_batches", "merge")
+    graph.add_conditional_edges("split_batches", send_batches, ["read_batch", "merge"])
+    graph.add_edge("read_batch", "merge")
     graph.add_edge("merge", "write_brief")
     graph.add_edge("write_brief", "render")
     graph.add_edge("render", END)

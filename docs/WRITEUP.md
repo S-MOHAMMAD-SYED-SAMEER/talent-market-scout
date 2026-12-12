@@ -7,10 +7,10 @@ The agent turns a hiring request into a market brief built from real job posting
 
 A LangGraph `StateGraph` with a typed state. Each node does one job and returns only the fields it changed.
 
-`intake → check_clarity → choose_currency → plan_search → fetch → search_tool → dedupe_and_count → analyse_batches → merge → write_brief → render`
+`intake → check_clarity → choose_currency → plan_search → fetch → search_tool → dedupe_and_count → split_batches → read_batch → merge → write_brief → render`
 
 Conditional edges make the decisions. An unclear request goes to `clarify`. Fewer than 15 relevant postings goes to
-`broaden`, at most twice. The LLM judges clarity, plans job titles, issues the search calls, and points at skills and
+`broaden`, at most twice. Batches of 40 postings are read in parallel with `Send`. The LLM judges clarity, plans job titles, issues the search calls, and points at skills and
 pay text. Python checks that each skill and pay quote is really in the posting, then calculates everything. The JSON
 brief links every posting behind the numbers.
 

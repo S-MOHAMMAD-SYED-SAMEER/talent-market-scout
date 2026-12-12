@@ -30,6 +30,7 @@ MAX_CREDITS_PER_RUN = 12
 
 # --- Analysis ---
 BATCH_SIZE = 40  # postings per LLM call
+MAX_PARALLEL_CALLS = 4  # batches or searches running at the same time, to respect rate limits
 RECENT_DAYS = 14  # "recent" means posted in the last 14 days
 TOP_SKILLS = 5  # how many skills the brief recommends
 

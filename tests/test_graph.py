@@ -25,11 +25,11 @@ def test_route_after_clarity(is_clear, rounds, expected):
 @pytest.mark.parametrize(
     "count, retries, credits, expected",
     [
-        (15, 0, 0, "analyse_batches"),  # enough
+        (15, 0, 0, "split_batches"),  # enough
         (14, 0, 0, "broaden"),  # too few
         (14, 1, 0, "broaden"),
-        (14, 2, 0, "analyse_batches"),  # retries used up
-        (14, 0, 12, "analyse_batches"),  # credits used up
+        (14, 2, 0, "split_batches"),  # retries used up
+        (14, 0, 12, "split_batches"),  # credits used up
     ],
 )
 def test_route_after_count(count, retries, credits, expected):

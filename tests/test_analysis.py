@@ -1,12 +1,13 @@
 """Batching, numbers, confidence, outlook and the final brief."""
 
 from datetime import date
+from threading import Barrier
 
 import pytest
 
 from scout import brief, stats
-from scout.analysis import split_into_batches
-from scout.graph import build_graph
+from scout.analysis import split_batches
+from scout.graph import build_graph, send_batches
 from scout.jsearch import to_posting
 from scout.schemas import BatchFacts, BriefWording, InsightWording, MarketBrief, PostingFacts
 from tests.conftest import clear_check, fake_llm
@@ -48,7 +49,8 @@ def test_250_postings_are_read_in_batches_and_merged(make_client):
     result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
     batch_prompts = [prompt for prompt in llm.models[0][1].prompts if "### Posting 1\n" in prompt]
-    assert [prompt.count("### Posting ") for prompt in batch_prompts] == [40, 40, 40, 40, 40, 40, 10]
+    sizes = [prompt.count("### Posting ") for prompt in batch_prompts]
+    assert sorted(sizes, reverse=True) == [40, 40, 40, 40, 40, 40, 10]  # they may start in any order
 
     numbers = result["analysis"]
     assert numbers["demand"]["postings"] == 250
@@ -76,9 +78,34 @@ def fail():
 
 
 def test_batches_cover_every_posting_once():
-    batches = split_into_batches(list(range(81)))
-    assert [len(batch) for batch in batches] == [40, 40, 1]
-    assert sum(batches, []) == list(range(81))
+    batches = split_batches({"postings": list(range(81))})["batches"]
+    assert [len(batch["postings"]) for batch in batches] == [40, 40, 1]
+    assert sum((batch["postings"] for batch in batches), []) == list(range(81))
+
+
+def test_one_read_batch_is_sent_per_batch():
+    batches = split_batches({"postings": list(range(81))})["batches"]
+    assert [(send.node, send.arg["number"]) for send in send_batches({"batches": batches})] == [
+        ("read_batch", 1), ("read_batch", 2), ("read_batch", 3),
+    ]  # fmt: skip
+    assert send_batches({"batches": []}) == "merge"  # nothing to read
+
+
+def test_batches_really_run_at_the_same_time(make_client):
+    """Each call waits until the other has started. One after another, this would time out."""
+    both_started = Barrier(2, timeout=10)
+    client, _ = make_client(synthetic_jobs(80))
+    llm = fake_llm([clear_check()])
+    read_batch = llm.models[0][1].read_batch
+
+    def wait_and_read(prompt):
+        both_started.wait()
+        return read_batch(prompt)
+
+    llm.models[0][1].read_batch = wait_and_read
+    result = build_graph(llm, client).invoke(REQUEST, THREAD)
+    assert result["analysis"]["postings_read_for_skills"] == 80
+    assert [facts["posting_id"] for facts in result["extracted"]] == [f"id-{n}" for n in range(80)]  # order is kept
 
 
 # ---------- The LLM cannot invent evidence ----------
