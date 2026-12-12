@@ -1,4 +1,4 @@
-"""Talks to the LLMs: a small and a better model, with retries and fallbacks."""
+"""Talks to the LLMs: a cheap model and a better one, with retries and fallbacks."""
 
 import os
 from collections.abc import Callable
@@ -61,12 +61,13 @@ class ModelChain:
 
 
 class ScoutLLM:
-    """A cheap model for reading and planning, and a better one for the final wording."""
+    """A cheap model for reading, and a better one for the final wording and, with Claude, the planning."""
 
     def __init__(
         self,
         models: list[tuple[str, BaseChatModel]],
         writers: list[tuple[str, BaseChatModel]] | None = None,  # None: the same models write too
+        writers_plan: bool = False,  # True: the better model also plans the searches
         retry_wait=wait_exponential(multiplier=2, max=20),  # 2 s, then 4 s
     ):
         self.models = models
@@ -74,10 +75,15 @@ class ScoutLLM:
         self.usage = UsageMeter()
         self.small = ModelChain(models, retry_wait, self.problems)
         self.writer = ModelChain(writers, retry_wait, self.problems) if writers else self.small
+        self.planner = self.writer if writers_plan else self.small
 
     def ask(self, schema: type[BaseModel], prompt: str) -> BaseModel:
         """Return a filled Pydantic object instead of free text."""
         return self.small.call(self._fill(schema, prompt))
+
+    def plan(self, schema: type[BaseModel], prompt: str) -> BaseModel:
+        """Like `ask`, for choosing what to search: few tokens, but the whole brief depends on it."""
+        return self.planner.call(self._fill(schema, prompt))
 
     def write(self, schema: type[BaseModel], prompt: str) -> BaseModel:
         """Like `ask`, with the better model. Used once per run."""
@@ -85,7 +91,7 @@ class ScoutLLM:
 
     def choose_tools(self, tools: list[BaseTool], prompt: str) -> AIMessage:
         """Let the model decide which tool calls to make."""
-        return self.small.call(lambda model: model.bind_tools(tools).invoke(prompt, self._config))
+        return self.planner.call(lambda model: model.bind_tools(tools).invoke(prompt, self._config))
 
     def _fill(self, schema: type[BaseModel], prompt: str) -> Callable[[BaseChatModel], BaseModel]:
         """"json_schema" is set explicitly because it works for every model we use: the
@@ -120,7 +126,11 @@ def get_llm() -> ScoutLLM:
         if not config.ALLOW_CLAUDE_FALLBACK:
             claude = []
         small, writers = gemini + claude[:1], gemini[::-1] + claude[1:]
-    return ScoutLLM([(name, make_model(name)) for name in small], [(name, make_model(name)) for name in writers])
+    return ScoutLLM(
+        [(name, make_model(name)) for name in small],
+        [(name, make_model(name)) for name in writers],
+        writers_plan=config.LLM_PROVIDER == "claude",
+    )
 
 
 def has_key(provider: str) -> bool:

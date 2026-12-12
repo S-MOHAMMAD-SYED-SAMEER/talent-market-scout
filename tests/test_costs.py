@@ -36,7 +36,16 @@ def test_models_per_provider(monkeypatch, provider, allow_claude, small, writers
     assert names(llm.writer.models) == writers
 
 
+@pytest.mark.parametrize("provider, planner", [("claude", SONNET), ("gemini", LITE)])
+def test_which_model_plans_the_searches(monkeypatch, provider, planner):
+    monkeypatch.setenv("GOOGLE_API_KEY", "test-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_PROVIDER", provider)
+    assert names(get_llm().planner.models)[0] == planner
+
+
 def test_the_better_model_only_writes_the_wording(make_client):
+    """The Gemini setup, where the better model has only 20 free requests a day."""
     small, writer = FakeChatModel([clear_check()]), FakeChatModel([])
     client, _ = make_client(fake_jobs("Software Engineer", 20))
     llm = ScoutLLM([("small", small)], [("writer", writer)], retry_wait=wait_none())
@@ -45,6 +54,18 @@ def test_the_better_model_only_writes_the_wording(make_client):
     assert len(small.prompts) == 3  # clarity, plan, one batch
     assert len(writer.prompts) == 1
     assert writer.prompts[0].startswith("Write the wording")
+
+
+def test_the_better_model_can_also_plan_the_searches(make_client):
+    """The Claude setup."""
+    small, writer = FakeChatModel([clear_check()]), FakeChatModel([])
+    client, _ = make_client(fake_jobs("Software Engineer", 20))
+    llm = ScoutLLM([("small", small)], [("writer", writer)], writers_plan=True, retry_wait=wait_none())
+    build_graph(llm, client).invoke({"request_text": "Software Engineer, Austin"}, {"configurable": {"thread_id": "1"}})
+
+    assert [prompt.split()[0] for prompt in small.prompts] == ["You", "Read"]  # clarity, one batch
+    assert [prompt.split()[0] for prompt in writer.prompts] == ["Plan", "Write"]
+    assert (small.fetch_rounds, writer.fetch_rounds) == (0, 1)  # it also issues the searches
 
 
 @pytest.mark.parametrize(

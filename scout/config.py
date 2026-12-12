@@ -13,7 +13,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 # --- LLM ---
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-# The small model reads and plans. The writer is used only once per run, for the final wording.
+# The small model reads. The writer words the brief, once per run; with Claude it also plans the searches.
 # The free tier of gemini-3.8-flash allows only 20 requests per day (Dec 2026).
 GEMINI_SMALL, GEMINI_WRITER = "gemini-3.5-flash-lite", "gemini-3.8-flash"
 CLAUDE_SMALL, CLAUDE_WRITER = "claude-haiku-5-5", "claude-sonnet-5-5"

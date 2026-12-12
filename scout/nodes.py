@@ -98,7 +98,7 @@ def choose_currency(state: ScoutState, store: BaseStore) -> dict:
 
 def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
     """The LLM picks title variants; Python adds the fixed settings."""
-    planned = llm.ask(
+    planned = llm.plan(
         PlannedSearch,
         prompts.PLAN_SEARCH.format(
             role=state["role"],
@@ -258,7 +258,7 @@ def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
         date_posted=plan["date_posted"],
     )
     try:
-        wider = llm.ask(PlannedSearch, prompt)
+        wider = llm.plan(PlannedSearch, prompt)
     except LLMUnavailable as error:
         if not state["postings"]:
             raise  # nothing to report on yet
