@@ -43,7 +43,7 @@ class PlannedSearch(BaseModel):
 class PostingFacts(BaseModel):
     posting: int = Field(description="The number of the posting, as shown in its heading.")
     skills: list[str] = Field(
-        description="Up to 15 hard skills: tools, languages, methods, certificates. Spelled exactly as in the posting."
+        description="All hard skills, at most 30: tools, languages, methods, certificates. Spelled exactly as in the posting."
     )
     pay_quote: str = Field(
         description="The base pay copied character by character, with currency and period, or '' if not stated."
