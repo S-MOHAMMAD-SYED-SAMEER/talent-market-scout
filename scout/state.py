@@ -1,0 +1,75 @@
+"""The typed state that travels through the graph.
+
+Each node receives the whole state and returns only the fields it changed.
+Fields marked `Annotated[list, add]` are APPENDED to; all others are REPLACED.
+"""
+
+from operator import add
+from typing import Annotated, TypedDict
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
+
+
+class Posting(TypedDict):
+    """One job posting, reduced to the fields we use."""
+
+    id: str  # JSearch job id
+    title: str  # job title as advertised
+    company: str  # hiring employer
+    location: str  # place shown on the posting
+    is_remote: bool  # True if JSearch marks it as remote
+    posted_at: str | None  # ISO date, or None if not given
+    description: str  # full posting text
+    min_salary: float | None  # only when the posting states pay
+    max_salary: float | None  # only when the posting states pay
+    salary_period: str | None  # YEAR, MONTH, HOUR ... or None
+    url: str  # link back to the posting, so numbers can be traced
+
+
+class SearchPlan(TypedDict):
+    """What to search for."""
+
+    title_variants: list[str]  # job titles that mean the same role
+    location: str  # place to search in
+    country: str  # two-letter code, e.g. "in" or "us"
+    date_posted: str  # all, today, 3days, week or month
+    remote_only: bool  # True to ask only for remote jobs
+    target_postings: int  # how many relevant postings we aim for
+
+
+class ScoutState(TypedDict, total=False):
+    # Request
+    request_text: str  # exactly what the user typed
+    role: str  # job role we understood
+    location: str  # location we understood
+    country: str  # two-letter country code
+    seniority: str  # junior, senior ... or "" if not given
+    work_mode: str  # remote, on-site, hybrid or "" if not given
+    currency: str  # currency for salaries, e.g. INR
+
+    # Clarify
+    is_clear: bool  # latest verdict: specific enough to search?
+    questions: list[str]  # questions waiting to be asked
+    clarify_rounds: int  # how many times we paused (max 2)
+    questions_asked: Annotated[list[str], add]  # every question asked
+    answers_given: Annotated[list[str], add]  # every answer, in the same order
+
+    # Search
+    search_plan: SearchPlan  # current plan (replaced when broadened)
+    messages: Annotated[list[AnyMessage], add_messages]  # tool calls and results
+    postings: list[Posting]  # unique AND relevant postings
+    offtopic_count: int  # unique postings dropped because the title did not match
+    broaden_retries: int  # how many times we broadened (max 2)
+    broaden_log: Annotated[list[str], add]  # what each broadening changed
+    data_is_thin: bool  # True while we have fewer postings than the target
+    credits_used: int  # JSearch credits spent in this run
+
+    # Output
+    analysis: dict  # numbers computed in Python
+    brief: dict  # the structured brief
+    brief_markdown: str  # the readable brief
+
+    # Run notes
+    assumptions: Annotated[list[str], add]  # guesses the user must know about
+    errors: Annotated[list[str], add]  # problems we survived
