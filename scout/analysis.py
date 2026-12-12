@@ -1,0 +1,90 @@
+"""Nodes that turn postings into numbers: the LLM reads, Python checks and counts."""
+
+from collections import Counter
+from datetime import date
+
+from scout import config, pay, prompts, skills, stats
+from scout.llm import LLMUnavailable, ScoutLLM
+from scout.schemas import BatchFacts
+from scout.state import ExtractedFacts, Posting, ScoutState
+
+
+def split_into_batches(postings: list[Posting]) -> list[list[Posting]]:
+    """Small groups, so each LLM call stays well inside the context window."""
+    size = config.BATCH_SIZE
+    return [postings[start : start + size] for start in range(0, len(postings), size)]
+
+
+def analyse_batches(state: ScoutState, llm: ScoutLLM) -> dict:
+    """For each batch, the LLM lists skills and copies the pay text of every posting."""
+    extracted, errors = [], []
+    for number, batch in enumerate(split_into_batches(state["postings"]), start=1):
+        try:
+            facts = read_batch(batch, llm)
+        except LLMUnavailable as error:  # keep the batches that did work
+            errors.append(f"Batch {number} could not be read: {error}")
+            continue
+        extracted += facts
+        if len(facts) < len(batch):
+            errors.append(f"Batch {number}: the model skipped {len(batch) - len(facts)} of {len(batch)} postings")
+    return {"extracted": extracted, "errors": errors}
+
+
+def read_batch(batch: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts]:
+    """One LLM call. Short numbers stand in for the long JSearch ids."""
+    by_number = dict(enumerate(batch, start=1))
+    text = "\n\n".join(
+        f"### Posting {number}\nTitle: {posting['title']}\n{posting['description']}"
+        for number, posting in by_number.items()
+    )
+    reply = llm.ask(BatchFacts, prompts.EXTRACT.format(count=len(batch), postings=text))
+
+    facts = []
+    for item in reply.postings:
+        posting = by_number.pop(item.posting, None)  # pop: an unknown or repeated number is ignored
+        if posting:
+            real_skills = [skill for skill in item.skills if skills.is_in_posting(skill, posting)]
+            facts.append(ExtractedFacts(posting_id=posting["id"], skills=real_skills, pay_quote=item.pay_quote))
+    return facts
+
+
+def merge(state: ScoutState) -> dict:
+    """Combine all batches and compute every number in the brief."""
+    postings, currency = state["postings"], state["currency"]
+    extracted = {facts["posting_id"]: facts for facts in state["extracted"]}
+
+    salaries, rejected = [], Counter()
+    for posting in postings:
+        quote = extracted[posting["id"]]["pay_quote"] if posting["id"] in extracted else ""
+        try:
+            salary = pay.salary_for(posting, quote, state["country"], currency)
+        except pay.PayRejected as reason:
+            rejected[str(reason)] += 1
+            continue
+        if salary:
+            salaries.append(salary)
+
+    skills_per_posting = [facts["skills"] for facts in extracted.values()]
+    ranked_skills = skills.count_skills(skills_per_posting)
+    top_skills = [skill for skill, _ in ranked_skills[: config.TOP_SKILLS]]
+    assumptions = [
+        "The postings are a sample: each search returns the first 10 to 20 results, not every open job",
+        *pay.conversion_notes(salaries, currency),
+    ]
+    if state["data_is_thin"]:
+        assumptions.append(
+            f"Thin data: only {len(postings)} relevant postings after broadening the search "
+            f"{state['broaden_retries']} time(s) (target {config.MIN_POSTINGS}); directional only"
+        )
+    return {
+        "salaries": salaries,
+        "analysis": {
+            "demand": stats.demand(postings, date.today()),
+            "compensation": stats.compensation(salaries, len(postings), currency),
+            "skills": [{"skill": skill, "postings": count} for skill, count in ranked_skills[:15]],
+            "postings_read_for_skills": len(extracted),
+            "postings_with_top_skills": skills.count_postings_with_any(skills_per_posting, top_skills),
+            "pay_quotes_rejected": dict(rejected),
+        },
+        "assumptions": assumptions,
+    }

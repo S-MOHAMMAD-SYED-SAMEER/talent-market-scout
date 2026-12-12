@@ -24,11 +24,11 @@ def test_route_after_clarity(is_clear, rounds, expected):
 @pytest.mark.parametrize(
     "count, retries, credits, expected",
     [
-        (15, 0, 0, "analyse"),  # enough
+        (15, 0, 0, "analyse_batches"),  # enough
         (14, 0, 0, "broaden"),  # too few
         (14, 1, 0, "broaden"),
-        (14, 2, 0, "analyse"),  # retries used up
-        (14, 0, 12, "analyse"),  # credits used up
+        (14, 2, 0, "analyse_batches"),  # retries used up
+        (14, 0, 12, "analyse_batches"),  # credits used up
     ],
 )
 def test_route_after_count(count, retries, credits, expected):
@@ -126,21 +126,23 @@ def test_broadened_location_is_really_searched(make_client):
 
 
 def test_model_cannot_exceed_the_search_limits(make_client):
-    client, server = make_client(fake_jobs("Software Engineer", 20))
+    """It asks for 5 searches of 9 pages. Allowed: 3 searches, 1 page first and 2 pages later."""
+    first_round, second_round = fake_jobs("Software Engineer", 8), fake_jobs("Software Engineer", 8, start=8)
+    client, server = make_client(first_round, first_round, first_round, second_round)
     llm = fake_llm([clear_check()], searches_per_fetch=5, num_pages=9)
     build_graph(llm, client).invoke(REQUEST, THREAD)
 
-    assert len(server.requests) == 3
-    assert all(request.url.params["num_pages"] == "2" for request in server.requests)
+    assert [request.url.params["num_pages"] for request in server.requests] == ["1"] * 3 + ["2"] * 3
 
 
-def test_run_stops_at_twelve_credits(make_client):
-    client, _ = make_client(503)  # every attempt fails but still counts
+def test_run_never_spends_more_than_twelve_credits(make_client):
+    client, server = make_client(503)  # every attempt fails but still counts
     llm = fake_llm([clear_check()], searches_per_fetch=3, num_pages=2)
     result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
-    assert result["credits_used"] == 12
-    assert result["broaden_retries"] == 0  # no point in broadening without credits
+    spent = sum(int(request.url.params["num_pages"]) for request in server.requests)
+    assert 10 < spent <= 12
+    assert result["credits_used"] == spent
     assert any("credit limit reached" in error for error in result["errors"])
 
 
@@ -151,6 +153,22 @@ def test_api_errors_are_stored_and_the_run_finishes(make_client):
     assert result["errors"] == ["JSearch returned HTTP 403"] * 3  # one per round, none repeated
     assert result["postings"] == []
     assert result["brief_markdown"]
+
+
+def test_llm_outage_after_fetching_still_gives_a_brief(make_client):
+    client, _ = make_client(fake_jobs("Software Engineer", 5))  # too few, so it wants to broaden
+    llm = fake_llm([clear_check()])
+    llm.models[0][1].plans = [["software engineer"]]  # the next LLM question fails
+    llm.models[0][1].read_batch = llm.models[0][1].write_wording = fail
+    result = build_graph(llm, client).invoke(REQUEST, THREAD)
+
+    assert result["brief"]["run_notes"]["postings_analysed"] == 5
+    assert "5 relevant postings" in result["brief"]["summary"]
+    assert any("Could not broaden" in problem for problem in result["brief"]["run_notes"]["problems"])
+
+
+def fail(prompt):
+    raise RuntimeError("the model is down")
 
 
 def test_model_that_requests_no_search_does_not_crash(make_client):

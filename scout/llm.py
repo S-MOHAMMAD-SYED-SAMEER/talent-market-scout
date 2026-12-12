@@ -58,7 +58,7 @@ class ScoutLLM:
             try:
                 return retrying(self._ask_once, request, model)
             except Exception as error:  # providers raise many different types
-                problem = f"{name} failed ({type(error).__name__}: {str(error)[:120]})"
+                problem = f"{name} failed ({describe(error)})"
                 if self.current + 1 == len(self.models):
                     raise LLMUnavailable(problem) from error
                 self.current += 1
@@ -70,6 +70,14 @@ class ScoutLLM:
         if answer is None:
             raise ValueError("the model returned no usable answer")
         return answer
+
+
+def describe(error: Exception) -> str:
+    """A short reason for the run notes instead of a page of provider details."""
+    if "429" in str(error):
+        return "rate limit or free quota reached, HTTP 429"
+    short = str(error).split("{")[0].strip()  # drop the raw JSON some providers add
+    return f"{type(error).__name__}: {short[:120]}"
 
 
 def worth_retrying(error: BaseException) -> bool:

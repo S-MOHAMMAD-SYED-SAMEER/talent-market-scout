@@ -97,8 +97,9 @@ class JSearchClient:
             raise TemporaryJSearchError(f"JSearch unreachable: {type(error).__name__}") from error
 
         remaining = response.headers.get("x-ratelimit-requests-remaining", "")
-        if remaining.isdigit():
-            self.quota_remaining = int(remaining)
+        if remaining.isdigit():  # parallel replies can arrive out of order, so keep the lowest
+            known = self.quota_remaining
+            self.quota_remaining = int(remaining) if known is None else min(known, int(remaining))
 
         status = response.status_code
         if status == 429 and self.quota_remaining == 0:

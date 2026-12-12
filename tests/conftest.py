@@ -1,6 +1,7 @@
 """Shared test helpers. Tests never touch the network: no JSearch and no LLM calls."""
 
 import json
+import re
 import socket
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from tenacity import wait_none
 
 from scout.jsearch import JSearchClient
 from scout.llm import ScoutLLM
-from scout.schemas import ClarityCheck, PlannedSearch
+from scout.schemas import BatchFacts, BriefWording, ClarityCheck, InsightWording, PlannedSearch, PostingFacts
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -113,8 +114,35 @@ class FakeChatModel:
         self.prompts.append(prompt)
         if schema is ClarityCheck:
             return self.clarity.pop(0)
+        if schema is BatchFacts:
+            return self.read_batch(prompt)
+        if schema is BriefWording:
+            return self.write_wording(prompt)
         assert schema is PlannedSearch
         return PlannedSearch(title_variants=self.plans.pop(0), location=self.plan_locations.pop(0), date_posted="all")
+
+    def read_batch(self, prompt) -> BatchFacts:
+        """Reads the 'Skills:' and 'Pay:' lines of the synthetic postings."""
+        facts = []
+        for block in prompt.split("### Posting ")[1:]:
+            skills = re.search(r"Skills: (.*)", block)
+            pay = re.search(r"Pay: (.*)", block)
+            facts.append(
+                PostingFacts(
+                    posting=int(block.split("\n")[0]),
+                    skills=skills[1].split(", ") if skills else [],
+                    pay_quote=pay[1] if pay else "",
+                )
+            )
+        return BatchFacts(postings=facts)
+
+    def write_wording(self, prompt) -> BriefWording:
+        facts = re.findall(r"^- (\w+): (.*)$", prompt, re.MULTILINE)
+        return BriefWording(
+            summary="Many employers are hiring. The market is active.",
+            insights=[InsightWording(key=key, text=f"In short: {text}") for key, text in facts],
+            job_title="Senior Software Engineer",
+        )
 
     def _tool_calls(self, _, prompt):
         self.fetch_rounds += 1

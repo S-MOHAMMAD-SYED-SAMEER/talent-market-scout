@@ -33,3 +33,99 @@ class PlannedSearch(BaseModel):
     date_posted: Literal["all", "month", "week", "3days", "today"] = Field(
         description="How recent the postings must be. Use 'all' unless the user asked for recent ones."
     )
+
+
+# ---------- Analysis: what the LLM reads from a batch of postings ----------
+
+
+class PostingFacts(BaseModel):
+    posting: int = Field(description="The number of the posting, as shown in its heading.")
+    skills: list[str] = Field(
+        description="Up to 15 hard skills: tools, languages, methods, certificates. Spelled exactly as in the posting."
+    )
+    pay_quote: str = Field(
+        description="The base pay copied character by character, with currency and period, or '' if not stated."
+    )
+
+
+class BatchFacts(BaseModel):
+    postings: list[PostingFacts] = Field(description="One entry for every posting in the batch.")
+
+
+# ---------- Brief: what the LLM writes ----------
+
+
+class InsightWording(BaseModel):
+    key: str = Field(description="The key of the fact this sentence is about.")
+    text: str = Field(description="One clear sentence for a client, using only the numbers of that fact.")
+
+
+class BriefWording(BaseModel):
+    summary: str = Field(description="2 to 3 sentences on the market for this role and location.")
+    insights: list[InsightWording] = Field(description="One entry per fact.")
+    job_title: str = Field(description="The job title to advertise, chosen from the titles listed.")
+
+
+# ---------- Brief: the final output, assembled in Python ----------
+
+
+class Insight(BaseModel):
+    topic: Literal["demand", "compensation", "skills"]
+    text: str
+    confidence: Literal["High", "Medium", "Low"]
+    evidence_count: int  # number of postings behind this insight
+
+
+class Recommendations(BaseModel):
+    job_title: str
+    salary_band: str
+    top_skills: list[str]
+
+
+class HiringOutlook(BaseModel):
+    rating: Literal["Favourable", "Competitive", "Hard to fill"]
+    reason: str
+
+
+class QuestionAnswer(BaseModel):
+    question: str
+    answer: str
+
+
+class RunNotes(BaseModel):
+    request: str
+    questions_and_answers: list[QuestionAnswer]
+    postings_analysed: int
+    postings_excluded: dict[str, int]  # reason -> number of postings
+    pay_quotes_rejected: dict[str, int]  # reason -> number of quotes
+    searches_broadened: list[str]
+    assumptions: list[str]
+    problems: list[str]
+    jsearch_credits_used: int
+
+
+class SourcePosting(BaseModel):
+    """A posting behind the numbers, so every figure can be checked."""
+
+    title: str
+    company: str
+    location: str
+    posted_at: str | None
+    url: str
+    skills: list[str]
+    pay_quote: str | None  # only if the pay was verified
+    pay_source: Literal["field", "text"] | None
+    yearly_pay: int | None  # in the currency of the brief
+
+
+class MarketBrief(BaseModel):
+    role: str
+    location: str
+    date: str
+    summary: str
+    insights: list[Insight]
+    recommendations: Recommendations
+    hiring_outlook: HiringOutlook
+    metrics: dict  # every number computed in Python
+    run_notes: RunNotes
+    sources: list[SourcePosting]

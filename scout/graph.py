@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
 
-from scout import config, nodes
+from scout import analysis, brief, config, nodes
 from scout.jsearch import JSearchClient
 from scout.llm import ScoutLLM
 from scout.state import ScoutState
@@ -22,13 +22,13 @@ def route_after_clarity(state: ScoutState) -> Literal["clarify", "plan_search"]:
     return "clarify"
 
 
-def route_after_count(state: ScoutState) -> Literal["analyse", "broaden"]:
+def route_after_count(state: ScoutState) -> Literal["analyse_batches", "broaden"]:
     """Decision 2: enough postings, or nothing more we are allowed to try?"""
     enough = len(state["postings"]) >= config.MIN_POSTINGS
     retries_used_up = state["broaden_retries"] >= config.MAX_BROADEN_RETRIES
     credits_used_up = state["credits_used"] >= config.MAX_CREDITS_PER_RUN
     if enough or retries_used_up or credits_used_up:
-        return "analyse"
+        return "analyse_batches"
     return "broaden"
 
 
@@ -45,8 +45,10 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_node("search_tool", ToolNode([search_jobs], handle_tool_errors=True))
     graph.add_node("dedupe_and_count", partial(nodes.dedupe_and_count, client=client))
     graph.add_node("broaden", partial(nodes.broaden, llm=llm))
-    graph.add_node("analyse", nodes.analyse)
-    graph.add_node("write_brief", nodes.write_brief)
+    graph.add_node("analyse_batches", partial(analysis.analyse_batches, llm=llm))
+    graph.add_node("merge", analysis.merge)
+    graph.add_node("write_brief", partial(brief.write_brief, llm=llm))
+    graph.add_node("render", brief.render)
 
     graph.add_edge(START, "intake")
     graph.add_edge("intake", "check_clarity")
@@ -57,8 +59,10 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_edge("search_tool", "dedupe_and_count")
     graph.add_conditional_edges("dedupe_and_count", route_after_count)
     graph.add_edge("broaden", "fetch")
-    graph.add_edge("analyse", "write_brief")
-    graph.add_edge("write_brief", END)
+    graph.add_edge("analyse_batches", "merge")
+    graph.add_edge("merge", "write_brief")
+    graph.add_edge("write_brief", "render")
+    graph.add_edge("render", END)
 
     # The checkpointer saves the state after every step, so a paused run can resume.
     return graph.compile(checkpointer=MemorySaver())

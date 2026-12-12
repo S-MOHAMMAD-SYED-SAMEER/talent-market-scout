@@ -1,9 +1,12 @@
 """Command line: python -m scout "Engineer, Texas" [--offline]"""
 
 import argparse
+import json
 import os
+import re
 import sys
 import uuid
+from pathlib import Path
 
 from langgraph.types import Command
 
@@ -28,11 +31,13 @@ def ask_user(questions: list[str]) -> list[str]:
     return [input(f"  {question}\n  > ").strip() or "(no answer)" for question in questions]
 
 
-def print_notes(title: str, notes: list[str]) -> None:
-    if notes:
-        print(f"\n{title}:")
-        for note in notes:
-            print(f"  - {note}")
+def save_brief(brief: dict, markdown: str, folder: Path) -> Path:
+    """Write <role>-<location>.json and .md, and return the path without its ending."""
+    folder.mkdir(parents=True, exist_ok=True)
+    name = re.sub(r"[^a-z0-9]+", "-", f"{brief['role']} {brief['location']}".lower()).strip("-")
+    (folder / f"{name}.json").write_text(json.dumps(brief, indent=2, ensure_ascii=False), encoding="utf-8")
+    (folder / f"{name}.md").write_text(markdown + "\n", encoding="utf-8")
+    return folder / name
 
 
 def main() -> int:
@@ -40,6 +45,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m scout", description="Talent Market Scout")
     parser.add_argument("request", help='for example "Data Analyst, Bangalore"')
     parser.add_argument("--offline", action="store_true", help="use cached searches only (0 credits)")
+    parser.add_argument("--output", type=Path, default=Path("output"), help="folder for the brief files")
     args = parser.parse_args()
 
     missing = config.missing_settings()
@@ -65,11 +71,10 @@ def main() -> int:
 
     result = graph.get_state(thread).values
     print("\n" + result["brief_markdown"])
-    print_notes("Broadened", result.get("broaden_log", []))
-    print_notes("Assumptions", result.get("assumptions", []))
-    print_notes("Problems handled", result.get("errors", []) + llm.problems)
+    saved = save_brief(result["brief"], result["brief_markdown"], args.output)
+    print(f"\nSaved: {saved}.json and {saved}.md")
     remaining = client.quota_remaining if client.quota_remaining is not None else "unknown (no live call)"
-    print(f"\nJSearch credits used in this run: {client.credits_used} | left this month: {remaining}")
+    print(f"JSearch credits used in this run: {client.credits_used} | left this month: {remaining}")
     return 0
 
 

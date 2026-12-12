@@ -1,4 +1,7 @@
-"""The graph's nodes. Each does one job and returns only the state fields it changed."""
+"""Nodes that understand the request and gather postings.
+
+Each node does one job and returns only the state fields it changed.
+"""
 
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
@@ -6,15 +9,10 @@ from langgraph.types import interrupt
 
 from scout import config, prompts, relevance, stats
 from scout.jsearch import JSearchClient
-from scout.llm import ScoutLLM
+from scout.llm import LLMUnavailable, ScoutLLM
+from scout.pay import CURRENCY_BY_COUNTRY
 from scout.schemas import ClarityCheck, PlannedSearch
 from scout.state import ScoutState
-
-CURRENCY_BY_COUNTRY = {
-    "in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD", "sg": "SGD", "ae": "AED",
-    "de": "EUR", "fr": "EUR", "es": "EUR", "it": "EUR", "nl": "EUR", "ie": "EUR",
-}  # fmt: skip
-
 
 # ---------- 1. Understand the request ----------
 
@@ -98,12 +96,11 @@ def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
             "target_postings": config.MIN_POSTINGS,
         }
     }
-    if not state["currency"]:
+    if state["currency"] not in config.UNITS_PER_USD:  # none given, or one we cannot convert
         currency = CURRENCY_BY_COUNTRY.get(state["country"], "USD")
+        wanted = f" ({state['currency']} is not supported)" if state["currency"] else ""
         update["currency"] = currency
-        update["assumptions"] = [
-            f"Salaries are in {currency}, based on the country (JSearch gives no currency)"
-        ]
+        update["assumptions"] = [f"Salaries are shown in {currency}, based on the country{wanted}"]
     return update
 
 
@@ -111,6 +108,7 @@ def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
     """The model decides which searches to run. ToolNode runs them in the next node."""
     plan = state["search_plan"]
     done = [call["args"] for m in state.get("messages", []) if isinstance(m, AIMessage) for call in m.tool_calls]
+    max_pages = config.MAX_PAGES_PER_SEARCH if done else 1  # start cheap, go deeper only if needed
     prompt = prompts.FETCH.format(
         titles=", ".join(plan["title_variants"]),
         location=plan["location"],
@@ -121,16 +119,21 @@ def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
         found=len(state["postings"]),
         done="\n".join(f"- {args}" for args in done) or "(none)",
         max_searches=config.MAX_SEARCHES_PER_FETCH,
-        max_pages=config.MAX_PAGES_PER_SEARCH,
+        max_pages=max_pages,
     )
-    reply = llm.choose_tools([search_jobs], prompt)
+    try:
+        reply = llm.choose_tools([search_jobs], prompt)
+    except LLMUnavailable as error:
+        if not state["postings"]:
+            raise  # nothing to report on yet
+        return {"messages": [AIMessage(content="")], "errors": [f"Could not search further: {error}"]}
 
     # The model chooses the titles, how many searches and how many pages.
     # Python enforces the limits, and keeps every search inside the plan.
     tool_calls = reply.tool_calls[: config.MAX_SEARCHES_PER_FETCH]
     for call in tool_calls:
         pages = call["args"].get("num_pages") or 1
-        call["args"]["num_pages"] = min(max(int(pages), 1), config.MAX_PAGES_PER_SEARCH)
+        call["args"]["num_pages"] = min(max(int(pages), 1), max_pages)
         for setting in ("location", "country", "date_posted", "remote_only"):
             call["args"][setting] = plan[setting]
 
@@ -174,17 +177,23 @@ def latest_search_errors(messages: list) -> list[str]:
 def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
     """Too few postings: the LLM suggests a wider plan, and we go back to fetch."""
     plan = state["search_plan"]
-    wider = llm.ask(
-        PlannedSearch,
-        prompts.BROADEN.format(
-            found=len(state["postings"]),
-            target=plan["target_postings"],
-            role=state["role"],
-            titles=", ".join(plan["title_variants"]),
-            location=plan["location"],
-            date_posted=plan["date_posted"],
-        ),
+    prompt = prompts.BROADEN.format(
+        found=len(state["postings"]),
+        target=plan["target_postings"],
+        role=state["role"],
+        titles=", ".join(plan["title_variants"]),
+        location=plan["location"],
+        date_posted=plan["date_posted"],
     )
+    try:
+        wider = llm.ask(PlannedSearch, prompt)
+    except LLMUnavailable as error:
+        if not state["postings"]:
+            raise  # nothing to report on yet
+        return {
+            "broaden_retries": config.MAX_BROADEN_RETRIES,
+            "errors": [f"Could not broaden the search: {error}"],
+        }
     old_titles = plan["title_variants"]
     titles = relevance.keep_same_job_titles(old_titles[1:] + wider.title_variants, old_titles[0])
     new_titles = titles[len(old_titles) :]
@@ -201,7 +210,7 @@ def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
         "broaden_retries": retry,
         "broaden_log": [
             f"Retry {retry}: had {len(state['postings'])} postings; "
-            f"added titles {new_titles}; location '{location}'"
+            f"added titles: {', '.join(new_titles) or 'none'}; searched in {location}"
         ],
     }
     if location != plan["location"]:
@@ -210,44 +219,3 @@ def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
             f"so some postings may be outside {state['location']}"
         ]
     return update
-
-
-# ---------- 3. Analyse and write (simple versions until Phase 2) ----------
-
-
-def analyse(state: ScoutState) -> dict:
-    """Phase 1 stub: a few numbers computed in Python."""
-    postings = state["postings"]
-    update = {
-        "analysis": {
-            "postings_analysed": len(postings),
-            "postings_with_pay": sum(p["min_salary"] is not None for p in postings),
-            "top_employers": stats.top_employers(postings),
-        }
-    }
-    if state["data_is_thin"]:
-        update["assumptions"] = [
-            f"Thin data: only {len(postings)} relevant postings after broadening the search "
-            f"{state['broaden_retries']} time(s) (target {config.MIN_POSTINGS}); directional only"
-        ]
-    return update
-
-
-def write_brief(state: ScoutState) -> dict:
-    """Phase 1 stub: a short brief without the LLM."""
-    analysis = state["analysis"]
-    brief = {
-        "role": state["role"],
-        "location": state["location"],
-        **analysis,
-        "questions_asked": state.get("questions_asked", []),
-        "answers_given": state.get("answers_given", []),
-        "assumptions": state.get("assumptions", []),
-    }
-    lines = [
-        f"# {state['role'].title()} in {state['location']}",
-        f"- Relevant postings: {analysis['postings_analysed']}",
-        f"- Postings that state pay: {analysis['postings_with_pay']}",
-        "- Top employers: " + ", ".join(f"{name} ({n})" for name, n in analysis["top_employers"]),
-    ]
-    return {"brief": brief, "brief_markdown": "\n".join(lines)}

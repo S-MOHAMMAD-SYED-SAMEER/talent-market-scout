@@ -7,8 +7,9 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Saved API responses
+# Saved API responses and generated briefs
 cache/
+output/
 
 # Never commit the assessment document
 /*.pdf
