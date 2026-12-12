@@ -9,7 +9,7 @@ from scout import brief, stats
 from scout.analysis import split_batches
 from scout.graph import build_graph, send_batches
 from scout.jsearch import to_posting
-from scout.schemas import BatchFacts, BriefWording, InsightWording, MarketBrief, PostingFacts
+from scout.schemas import BatchFacts, BriefWording, InsightWording, MarketBrief, PostingFacts, SkillAliases
 from tests.conftest import clear_check, fake_llm
 
 THREAD = {"configurable": {"thread_id": "test-run"}}
@@ -119,14 +119,30 @@ def test_invented_skills_pay_and_postings_are_dropped(make_client):
             PostingFacts(posting=1, skills=["Python", "Kubernetes"], pay_quote="$900,000 a year"),
             PostingFacts(posting=1, skills=["Python"], pay_quote=""),  # repeated
             PostingFacts(posting=99, skills=["Python"], pay_quote=""),  # does not exist
-        ]
+        ],
+        other_names=[],
     )
     result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
-    assert result["analysis"]["skills"] == [{"skill": "Python", "postings": 1}]
+    # Kubernetes is in no posting. Python is in all 20, also in the 19 that the model skipped.
+    assert result["analysis"]["skills"] == [{"skill": "Python", "postings": 20}]
     assert result["salaries"] == []
     assert result["analysis"]["pay_quotes_rejected"] == {"the quote is not in the posting": 1}
     assert any("skipped 19 of 20" in error for error in result["errors"])
+
+
+def test_skill_counts_come_from_the_text_and_the_run_notes_say_so(make_client):
+    """The model lists Python for nobody but the first posting, and names an alias for it."""
+    client, _ = make_client(synthetic_jobs(20))
+    llm = fake_llm([clear_check()])
+    facts = [PostingFacts(posting=n, skills=["Python"] if n == 1 else [], pay_quote="") for n in range(1, 21)]
+    aliases = [SkillAliases(name="Python", aliases=["PostgreSQL"])]
+    llm.models[0][1].read_batch = lambda prompt: BatchFacts(postings=facts, other_names=aliases)
+    result = build_graph(llm, client).invoke(REQUEST, THREAD)
+
+    assert result["analysis"]["skills"] == [{"skill": "Python", "postings": 20}]
+    assert all(source["skills"] == ["Python"] for source in result["brief"]["sources"])  # the JSON adds up
+    assert "**Skill counts:** The LLM named the skills" in result["brief_markdown"]
 
 
 def test_wording_with_an_invented_number_is_replaced(make_client):

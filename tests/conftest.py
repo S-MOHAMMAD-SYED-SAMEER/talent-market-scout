@@ -114,6 +114,7 @@ class FakeChatModel:
         self.num_pages = num_pages
         self.plans = [["software engineer"], ["software developer"], ["backend engineer"]]
         self.plan_locations = ["Austin, Texas", "Texas", "United States"]
+        self.other_names = []  # what the model says are other names of a skill
         self.prompts = []
         self.fetch_rounds = 0
 
@@ -148,7 +149,7 @@ class FakeChatModel:
                     pay_quote=pay[1] if pay else "",
                 )
             )
-        return BatchFacts(postings=facts)
+        return BatchFacts(postings=facts, other_names=self.other_names)
 
     def write_wording(self, prompt) -> BriefWording:
         facts = re.findall(r"^- (\w+): (.*)$", prompt, re.MULTILINE)

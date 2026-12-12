@@ -50,8 +50,16 @@ class PostingFacts(BaseModel):
     )
 
 
+class SkillAliases(BaseModel):
+    name: str = Field(description="A skill, spelled as in the lists above.")
+    aliases: list[str] = Field(description="1 to 4 other names for exactly the same skill.")
+
+
 class BatchFacts(BaseModel):
     postings: list[PostingFacts] = Field(description="One entry for every posting in the batch.")
+    other_names: list[SkillAliases] = Field(
+        description="Only skills that employers also write another way, such as 'CI/CD' and 'continuous integration'."
+    )
 
 
 # ---------- Brief: what the LLM writes ----------
@@ -110,6 +118,7 @@ class RunNotes(BaseModel):
     postings_analysed: int
     postings_excluded: dict[str, int]  # reason -> number of postings
     pay_quotes_rejected: dict[str, int]  # reason -> number of quotes
+    skill_counting: str  # how the skill numbers were made
     pay_outliers: list[str]  # salaries far from the median, kept in the data
     searches: list[SearchMade]  # every search, in the order it was made
     searches_added: list[str] = []  # those the guardrail added because the model skipped them
@@ -127,7 +136,7 @@ class SourcePosting(BaseModel):
     location: str
     posted_at: str | None
     url: str
-    skills: list[str]
+    skills: list[str]  # the skills counted for this posting
     pay_quote: str | None  # only if the pay was verified
     pay_source: Literal["field", "text"] | None
     yearly_pay: int | None  # in the currency of the brief

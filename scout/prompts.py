@@ -71,7 +71,12 @@ EXTRACT = """Read these {count} job postings. For EVERY posting, return its numb
 skills, and its pay quote.
 
 Skills: tools, programming languages, methods and certificates the posting asks for. Copy the \
-exact spelling used in the posting. No soft skills such as communication.
+exact spelling used in the posting. No soft skills such as communication, and no general words such as \
+"APIs", "cloud", "testing" or "data".
+
+Other names: after the postings, give the other names employers use for the same skill, for example \
+"continuous integration" for "CI/CD" or "Amazon Web Services" for "AWS". Only names that mean exactly the \
+same thing: not a wider term ("cloud" for "AWS"), not a part of it ("EC2" for "AWS"), not a similar tool.
 
 Pay quote: copy the text that states the base pay, character by character, including the currency \
 and the period. Examples: "$110,000-$120,000 annually", "8-12 LPA", "up to 50,000 per month". \

@@ -43,6 +43,13 @@ class ExtractedFacts(TypedDict):
     pay_quote: str  # pay text copied from the posting, or "" (checked later in pay.py)
 
 
+class Aliases(TypedDict):
+    """Other names of one skill, suggested by the LLM."""
+
+    name: str  # "CI/CD"
+    aliases: list[str]  # ["continuous integration", "continuous delivery"]
+
+
 class Batch(TypedDict):
     """The input of one `read_batch` node. Each copy of the node gets its own batch, not the whole state."""
 
@@ -110,6 +117,8 @@ class ScoutState(TypedDict, total=False):
     # Analysis and output
     batches: list[Batch]  # the postings in groups of 40
     extracted: Annotated[list[ExtractedFacts], add]  # skills and pay quotes; parallel batches each add theirs
+    skill_aliases: Annotated[list[Aliases], add]  # other names of skills, from all batches
+    skills_found: dict[str, list[str]]  # posting id -> the skills counted for it
     salaries: list[Salary]  # verified yearly salaries
     analysis: dict  # numbers computed in Python
     brief: dict  # the MarketBrief as plain data (this is the JSON output)

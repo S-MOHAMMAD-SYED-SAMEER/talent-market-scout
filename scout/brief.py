@@ -24,6 +24,12 @@ from scout.schemas import (
 from scout.state import ScoutState
 
 
+SKILL_COUNTING = (
+    "The LLM named the skills and their other names; Python counted the postings by text matching. "
+    "A posting counts if its text has the skill or another name for it, or if the LLM listed the skill for it"
+)
+
+
 class Fact(NamedTuple):
     """One finding in plain words, built in Python from the computed numbers."""
 
@@ -77,9 +83,8 @@ def build_facts(analysis: dict, location: str) -> list[Fact]:
 
     top_skills = analysis["skills"][: config.TOP_SKILLS]
     if top_skills:
-        read = analysis["postings_read_for_skills"]
         names = ", ".join(f"{item['skill']} ({item['postings']})" for item in top_skills)
-        sentence = f"Most requested skills in {read} postings: {names}."
+        sentence = f"Most requested skills in {total} postings: {names}."
         facts.append(Fact("skills", "skills", sentence, analysis["postings_with_top_skills"]))
     return facts
 
@@ -192,6 +197,7 @@ def build_run_notes(state: ScoutState, problems: list[str]) -> RunNotes:
         postings_analysed=len(state["postings"]),
         postings_excluded=dict(Counter(posting["reason"] for posting in state["excluded"])),
         pay_quotes_rejected=state["analysis"]["pay_quotes_rejected"],
+        skill_counting=SKILL_COUNTING,
         pay_outliers=state["analysis"]["pay_outliers"],
         searches=list_searches(state),
         searches_added=state.get("searches_added", []),
@@ -212,7 +218,6 @@ def list_searches(state: ScoutState) -> list[SearchMade]:
 
 
 def build_sources(state: ScoutState) -> list[SourcePosting]:
-    skills = {facts["posting_id"]: facts["skills"] for facts in state["extracted"]}
     salaries = {salary["posting_id"]: salary for salary in state["salaries"]}
     sources = []
     for posting in state["postings"]:
@@ -224,7 +229,7 @@ def build_sources(state: ScoutState) -> list[SourcePosting]:
                 location=posting["location"],
                 posted_at=posting["posted_at"],
                 url=posting["url"],
-                skills=skills.get(posting["id"], []),
+                skills=state["skills_found"][posting["id"]],
                 pay_quote=salary["quote"] if salary else None,
                 pay_source=salary["source"] if salary else None,
                 yearly_pay=salary["value"] if salary else None,
@@ -271,6 +276,7 @@ def render(state: ScoutState) -> dict:
         lines.append(f"- **Search:** {search.query} ({search.country}, {pages}): {found}")
     lines += [f"- **Search added by the guardrail:** {search}; the model had skipped it" for search in notes.searches_added]
     lines += [f"- **Excluded:** {count} ({reason})" for reason, count in notes.postings_excluded.items()]
+    lines.append(f"- **Skill counts:** {notes.skill_counting}")
     lines += [f"- **Pay text rejected:** {count} ({reason})" for reason, count in notes.pay_quotes_rejected.items()]
     lines += [f"- **Possible pay outlier:** {note}" for note in notes.pay_outliers]
     lines += [f"- **Search broadened:** {note}" for note in notes.searches_broadened]

@@ -9,7 +9,7 @@ from scout import config, pay, prompts, skills, stats
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.relevance import is_in_place, seniority_level
 from scout.schemas import BatchFacts
-from scout.state import Batch, ExtractedFacts, Posting, ScoutState
+from scout.state import Aliases, Batch, ExtractedFacts, Posting, ScoutState
 
 
 def split_batches(state: ScoutState) -> dict:
@@ -23,15 +23,15 @@ def read_batch(batch: Batch, llm: ScoutLLM) -> dict:
     """Runs once per batch, side by side. The LLM lists skills and copies the pay text."""
     number, total = batch["number"], len(batch["postings"])
     try:
-        facts = extract_facts(batch["postings"], llm)
+        facts, aliases = extract_facts(batch["postings"], llm)
     except LLMUnavailable as error:  # the other batches still count
         return {"errors": [f"Batch {number} could not be read: {error}"]}
-    if len(facts) < total:
-        return {"extracted": facts, "errors": [f"Batch {number}: the model skipped {total - len(facts)} of {total} postings"]}
-    return {"extracted": facts}
+    skipped = total - len(facts)
+    errors = [f"Batch {number}: the model skipped {skipped} of {total} postings"] if skipped else []
+    return {"extracted": facts, "skill_aliases": aliases, "errors": errors}
 
 
-def extract_facts(postings: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts]:
+def extract_facts(postings: list[Posting], llm: ScoutLLM) -> tuple[list[ExtractedFacts], list[Aliases]]:
     """One LLM call. Short numbers stand in for the long JSearch ids."""
     by_number = dict(enumerate(postings, start=1))
     text = "\n\n".join(
@@ -44,9 +44,9 @@ def extract_facts(postings: list[Posting], llm: ScoutLLM) -> list[ExtractedFacts
     for item in reply.postings:
         posting = by_number.pop(item.posting, None)  # pop: an unknown or repeated number is ignored
         if posting:
-            real_skills = [skill for skill in item.skills if skills.is_in_posting(skill, posting)]
+            real_skills = [skill for skill in item.skills if skills.find_written(skill, skills.full_text(posting))]
             facts.append(ExtractedFacts(posting_id=posting["id"], skills=real_skills, pay_quote=item.pay_quote))
-    return facts
+    return facts, [Aliases(name=item.name, aliases=item.aliases) for item in reply.other_names]
 
 
 def found_by_general_searches(state: ScoutState) -> set[str]:
@@ -77,9 +77,10 @@ def merge(state: ScoutState) -> dict:
             salaries.append(salary)
 
     compensation = stats.compensation(salaries, len(postings), currency)
-    skills_per_posting = [facts["skills"] for facts in extracted.values()]
-    ranked_skills = skills.count_skills(skills_per_posting)
-    top_skills = [skill for skill, _ in ranked_skills[: config.TOP_SKILLS]]
+    listed = {posting_id: facts["skills"] for posting_id, facts in extracted.items()}
+    skills_found = skills.find_skills(postings, listed, state.get("skill_aliases", []))
+    ranked_skills = skills.count_skills(skills_found, listed)
+    top_skills = {skill for skill, _ in ranked_skills[: config.TOP_SKILLS]}
     assumptions = [
         "The postings are a sample: each search returns the first 10 to 20 results, not every open job",
         *pay.conversion_notes(salaries, currency),
@@ -91,6 +92,7 @@ def merge(state: ScoutState) -> dict:
         )
     return {
         "salaries": salaries,
+        "skills_found": skills_found,
         "analysis": {
             "area_searched": state["search_plan"]["location"],
             "postings_in_location": sum(is_in_place(posting, state["location"]) for posting in postings),
@@ -100,7 +102,7 @@ def merge(state: ScoutState) -> dict:
             "pay_outliers": pay.outlier_notes(salaries, compensation["median"], currency),
             "skills": [{"skill": skill, "postings": count} for skill, count in ranked_skills[:15]],
             "postings_read_for_skills": len(extracted),
-            "postings_with_top_skills": skills.count_postings_with_any(skills_per_posting, top_skills),
+            "postings_with_top_skills": sum(bool(top_skills & set(found)) for found in skills_found.values()),
             "pay_quotes_rejected": dict(rejected),
         },
         "assumptions": assumptions,
