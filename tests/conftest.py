@@ -1,0 +1,140 @@
+"""Shared test helpers. Tests never touch the network: no JSearch and no LLM calls."""
+
+import json
+import socket
+from pathlib import Path
+
+import httpx
+import pytest
+from langchain_core.messages import AIMessage
+from tenacity import wait_none
+
+from scout.jsearch import JSearchClient
+from scout.schemas import ClarityCheck, PlannedSearch
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+@pytest.fixture(autouse=True)
+def block_network(monkeypatch):
+    """Any real connection attempt fails the test."""
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("a test tried to use the network")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+
+
+def load_fixture(name: str) -> dict:
+    return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def fake_jobs(title: str, count: int, start: int = 0) -> dict:
+    """A JSearch response with `count` different postings."""
+    jobs = [
+        {"job_id": f"{title}-{n}", "job_title": title, "employer_name": f"Company {n}", "job_location": "Austin, TX"}
+        for n in range(start, start + count)
+    ]
+    return {"data": {"jobs": jobs}}
+
+
+class FakeServer:
+    """Stands in for JSearch: returns scripted responses (the last one repeats)."""
+
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        response = self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+        if isinstance(response, Exception):
+            raise response
+        if isinstance(response, int):
+            return httpx.Response(response)
+        return httpx.Response(200, json=response, headers={"x-ratelimit-requests-remaining": "150"})
+
+
+@pytest.fixture
+def make_client(tmp_path):
+    def make(*responses, **options) -> tuple[JSearchClient, FakeServer]:
+        server = FakeServer(*responses)
+        client = JSearchClient(
+            api_key="test-key",
+            cache_dir=tmp_path,
+            transport=httpx.MockTransport(server),
+            retry_wait=wait_none(),
+            **options,
+        )
+        return client, server
+
+    return make
+
+
+def clear_check(**changes) -> ClarityCheck:
+    values = dict(
+        role="software engineer", location="Austin, Texas", country="us", seniority="", work_mode="",
+        currency="", is_clear=True, questions=[], best_guess="",
+    )  # fmt: skip
+    return ClarityCheck(**{**values, **changes})
+
+
+def unclear_check(**changes) -> ClarityCheck:
+    values = dict(
+        role="engineer", location="Texas", is_clear=False,
+        questions=["Which type of engineer?", "The whole state or one city?"],
+        best_guess="software engineer in the whole state of Texas",
+    )  # fmt: skip
+    return clear_check(**{**values, **changes})
+
+
+class FakeLLM:
+    """Returns scripted answers instead of calling a model."""
+
+    def __init__(self, clarity: list[ClarityCheck], searches_per_fetch: int = 1, num_pages: int = 1):
+        self.clarity = clarity
+        self.searches_per_fetch = searches_per_fetch
+        self.num_pages = num_pages
+        self.plans = [["software engineer"], ["software developer"], ["backend engineer"]]
+        self.prompts = []
+        self.fetch_rounds = 0
+
+    def with_structured_output(self, schema, method):
+        return _Reply(self._structured, schema)
+
+    def bind_tools(self, tools):
+        assert [tool.name for tool in tools] == ["search_jobs"]
+        return _Reply(self._tool_calls, None)
+
+    def _structured(self, schema, prompt):
+        self.prompts.append(prompt)
+        if schema is ClarityCheck:
+            return self.clarity.pop(0)
+        assert schema is PlannedSearch
+        return PlannedSearch(title_variants=self.plans.pop(0), location="Austin, Texas", date_posted="all")
+
+    def _tool_calls(self, _, prompt):
+        self.fetch_rounds += 1
+        calls = [
+            {
+                "name": "search_jobs",
+                "id": f"call-{self.fetch_rounds}-{n}",
+                "args": {
+                    "title": f"software engineer {self.fetch_rounds}-{n}",
+                    "location": "Austin, Texas",
+                    "country": "us",
+                    "num_pages": self.num_pages,
+                },
+            }
+            for n in range(self.searches_per_fetch)
+        ]
+        return AIMessage(content="", tool_calls=calls)
+
+
+class _Reply:
+    def __init__(self, answer, schema):
+        self.answer, self.schema = answer, schema
+
+    def invoke(self, prompt):
+        return self.answer(self.schema, prompt)
