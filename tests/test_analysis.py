@@ -126,6 +126,16 @@ def test_recommended_title_keeps_the_requested_seniority(make_client):
         assert result["brief"]["recommendations"]["job_title"] == expected
 
 
+def test_recommended_title_is_never_copied_from_one_posting(make_client):
+    client, _ = make_client(synthetic_jobs(20))
+    llm = fake_llm([clear_check()])
+    llm.models[0][1].write_wording = lambda prompt: BriefWording(
+        summary="", insights=[], job_title="Software Engineer (Java, SQL) - Audit domain, Austin"
+    )
+    result = build_graph(llm, client).invoke(REQUEST, THREAD)
+    assert result["brief"]["recommendations"]["job_title"] == "Software Engineer"
+
+
 def test_percent_and_count_are_different_numbers():
     assert brief.uses_only("27 postings", "27 of 30 (90%)")
     assert not brief.uses_only("27% of postings", "27 of 30 (90%)")

@@ -92,7 +92,7 @@ Location: {location}
 Facts, already calculated from real job postings:
 {facts}
 
-Job titles used in the postings: {titles}
+Job titles to choose from: {titles}
 
 Rules:
 - Use only numbers that appear in the facts, written as digits exactly as they appear. Do not \

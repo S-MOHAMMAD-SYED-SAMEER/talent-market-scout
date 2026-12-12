@@ -7,7 +7,7 @@ from typing import NamedTuple
 
 from scout import config, prompts, stats
 from scout.llm import LLMUnavailable, ScoutLLM
-from scout.relevance import is_same_job, seniority_level
+from scout.relevance import seniority_level
 from scout.schemas import (
     BriefWording,
     HiringOutlook,
@@ -89,7 +89,7 @@ def uses_only(text: str, allowed: str) -> bool:
 
 def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
     """The LLM words the facts; Python checks the wording and assembles the MarketBrief."""
-    analysis, postings = state["analysis"], state["postings"]
+    analysis = state["analysis"]
     facts = build_facts(analysis)
     all_facts = " ".join(fact.sentence for fact in facts)
     problems = []
@@ -100,7 +100,7 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
             role=state["role"],
             location=state["location"],
             facts="\n".join(f"- {fact.key}: {fact.sentence}" for fact in facts),
-            titles=", ".join(sorted({posting["title"] for posting in postings})[:30]),
+            titles=", ".join(state["search_plan"]["title_variants"]),
         )
         try:
             wording = llm.ask(BriefWording, prompt)
@@ -130,9 +130,10 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
             "so this brief cannot describe the market. See the run notes for what was tried."
         )
 
+    # Only a planned title at the requested level; otherwise the role itself.
     job_title = wording.job_title if wording else ""
-    same_level = seniority_level(job_title) == seniority_level(state["seniority"])
-    if not (is_same_job(job_title, state["role"]) and same_level):
+    planned = [title.lower() for title in state["search_plan"]["title_variants"]]
+    if job_title.lower() not in planned or seniority_level(job_title) != seniority_level(state["seniority"]):
         job_title = f"{state['seniority']} {state['role']}".strip().title()
     rating, reason = stats.hiring_outlook(analysis["demand"])
     errors = state.get("errors", []) + llm.problems + problems
