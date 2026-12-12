@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Saved API responses
+cache/
+
+# Never commit the assessment document
+/*.pdf
