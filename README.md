@@ -16,7 +16,14 @@ copy .env.example .env
 ```
 
 Fill in `.env`: a RapidAPI key subscribed to JSearch (free Basic plan), and a key for Gemini, Claude
-or both. With both keys, the second provider is the fallback when the first one fails.
+or both.
+
+| `LLM_PROVIDER` | Reads and plans | Writes the final wording (one call) | If a model fails |
+|---|---|---|---|
+| `gemini` | Gemini 3.5 Flash-Lite | Gemini 3.8 Flash | The other Gemini model; Claude only with `ALLOW_CLAUDE_FALLBACK=true` |
+| `claude` | Claude Haiku 5.5 | Claude Sonnet 5.5 | Gemini, if its key is set |
+
+Gemini has a free tier. Every run ends with its tokens and estimated cost.
 
 ## Run
 
@@ -43,7 +50,8 @@ JSearch credits. A live run spends at most 12 credits; the free plan has 200 per
 
 ## Sample runs
 
-Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers.
+Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers. They were made when
+Claude Sonnet 5.5 still did every step, before the cheaper models took over the reading and planning.
 
 | Request | Pause? | Result |
 |---|---|---|
@@ -65,8 +73,10 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
   not found in the facts is replaced.
 - **Traceable.** The JSON lists every posting behind the numbers, with its link, skills and pay quote.
 - **Repeatable searches.** Python fixes the job titles, their order, the location and the dates. The
-  model issues the tool calls and decides how many searches to make and how many pages to read. The
-  run notes list every search.
+  model issues the tool calls and decides how many pages to read. If it skips a planned search, Python
+  adds it. The run notes list every search, and which ones were added.
+- **Two sizes of model.** A small, cheap model does the reading and planning, because Python checks its work. The
+  better model is used once, for the wording.
 - **JSearch instead of Adzuna.** Adzuna's free access was too small for this project. Only stated pay
   is used, never JSearch's salary estimates.
 
@@ -83,7 +93,7 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 ## Known limitations
 
 - **A sample, not the whole market.** Searches return the first 10 to 20 results each.
-- **Runs are similar, not identical.** Temperature 0 is not available: Claude Sonnet 5.5 rejects it and
+- **Runs are similar, not identical.** Temperature 0 is not available: the Claude 5.5 models reject it and
   Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little, and
   more if the fallback model takes over in the middle of a run.
 - **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The

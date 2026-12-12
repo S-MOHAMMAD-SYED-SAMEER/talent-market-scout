@@ -37,8 +37,8 @@ remembers the user's currency for later runs.
 - **Pay is often missing or odd.** One Austin posting offers $300/hr, or USD 624,000 a year. It is flagged and kept; the
   median (USD 177,000) hardly moves.
 - **Relevance is strict.** A title must contain the role's words, so "Reporting Analyst" is missed for "data analyst".
-- **Runs can differ.** The model decides how many searches to make. In two of five Gemini test runs it made one instead of
-  three, and the brief used 10 postings instead of 27.
+- **Runs can differ.** The LLM plans the job titles, so two runs may search for different ones. Gemini also skipped planned
+  searches in 5 of 10 tries. A guardrail now adds them, and the run notes name each one.
 - **The wording check covers numbers only.** A wrong claim without a number would pass.
 - **Over 200 postings is proven only with 250 made-up postings**, because a run is capped at 12 API credits.
 

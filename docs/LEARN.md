@@ -50,7 +50,8 @@ number is calculated in Python, and Python checks what the LLM points at.
 |---|---|
 | `scout/config.py` | Reads `.env` and holds every limit (15 postings, 2 retries, 12 credits ...) |
 | `scout/state.py` | The typed state. Every field has a one-line comment |
-| `scout/llm.py` | Gemini or Claude, with retries and a fallback to the other one |
+| `scout/llm.py` | A small and a better model, Gemini or Claude, with retries and fallbacks |
+| `scout/usage.py` | Counts tokens and estimates the cost of a run |
 | `scout/schemas.py` | Pydantic models: the exact shape the LLM must answer in |
 | `scout/prompts.py` | All prompt text |
 | `scout/jsearch.py` | Talks to the jobs API: cache, timeout, retries, credit limit |
@@ -150,12 +151,16 @@ wrote it ("INR", "rupees", "₹"). If the file is damaged, the agent continues w
   `search_jobs(title="data analyst", num_pages=1)`. Nothing has run yet.
 - `ToolNode` runs those calls and adds the results to `messages`.
 
-The model issues the calls, and decides how many searches to make and how many pages to read. Python
-sets the titles (in plan order), location, country and dates, and enforces the limits: 3 searches, 1
-page each in the first round and up to 2 later. Two reasons:
+The model issues the calls and decides how many pages to read. Python sets the location, country and dates, keeps
+the titles in plan order, and enforces the limits: 3 searches, 1 page each in the first round and up to 2 later.
 
-- **Repeatable:** the same plan gives the same titles in the same order. The model can still make fewer
-  searches than planned.
+**The guardrail:** `fetch` compares the model's calls with the planned titles. If the model skipped one, Python adds that
+search, and the run notes say exactly which ("Search added by the guardrail"). A call for a title that is not in the plan
+is dropped. This matters: in 10 tries, Gemini Flash-Lite skipped two of three searches 5 times.
+
+Two reasons for this control:
+
+- **Repeatable:** the same plan always gives the same searches. (The plan itself can still differ between runs.)
 - **A real bug:** when the plan was widened to "Texas", the model kept copying "Austin, Texas" from its
   earlier searches, so broadening did nothing.
 
@@ -274,14 +279,26 @@ Streamlit runs `app.py` again from the top after every click, so normal variable
 
 ## The LLM: switching, retries and fallback
 
-`LLM_PROVIDER` picks which model goes first. Structured answers use `method="json_schema"` because
-the Claude default forces a tool call, which Claude Sonnet 5.5 does not allow.
+`ScoutLLM` has two chains of models:
 
-No temperature is set: Claude Sonnet 5.5 rejects any custom value, and Gemini 3.5 Flash-Lite ignores it.
+- **small**, for `ask` and `choose_tools`: Gemini 3.5 Flash-Lite or Claude Haiku 5.5. It reads and plans. Python checks its
+  answers, so a cheap model is good enough.
+- **writer**, for `write`: Gemini 3.8 Flash or Claude Sonnet 5.5. Only `write_brief` uses it, once per run.
+
+`LLM_PROVIDER` picks the provider. With `gemini`, the two Gemini models replace each other when one fails, and Claude is
+used only if `ALLOW_CLAUDE_FALLBACK=true`, because Claude is never free. With `claude`, Gemini is the fallback.
+
+**Cost:** LangChain calls `UsageMeter.on_llm_end` after every answer. It notes the model and the tokens, and the report at the
+end multiplies them by the prices in `config.py`. It is an estimate: the provider's bill is the truth.
+
+Structured answers use `method="json_schema"` because the Claude default forces a tool call, which Claude Sonnet 5.5 does
+not allow.
+
+No temperature is set: the Claude 5.5 models reject any custom value, and Gemini 3.5 Flash-Lite ignores it.
 That is why repeatability comes from Python.
 
-`ScoutLLM` tries a model 3 times with longer waits (this also covers unusable answers). Then it
-switches to the other provider for the rest of the run and notes it. A used-up *daily* quota is not
+A `ModelChain` tries a model 3 times with longer waits (this also covers unusable answers). Then it
+switches to the next model for the rest of the run and notes it. A used-up *daily* quota is not
 retried, because waiting seconds cannot help. If no model works after postings were found, the run
 still finishes with Python's own sentences.
 
@@ -301,4 +318,6 @@ still finishes with Python's own sentences.
 12. Why is the senior share not counted on every posting?
 13. What is the difference between the checkpointer and the store?
 14. How does `merge` know that all batches are finished?
-15. Why is the plan review optional, and what happens if the user deletes every title?
+15. What happens if the model asks for only one of three planned searches?
+16. Why are there two sizes of model?
+17. Why is the plan review optional, and what happens if the user deletes every title?
