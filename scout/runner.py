@@ -7,9 +7,10 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
+from langgraph.store.base import BaseStore
 from langgraph.types import Command
 
-from scout import config
+from scout import config, memory
 from scout.graph import build_graph
 from scout.jsearch import JSearchClient
 from scout.llm import ScoutLLM, get_llm
@@ -25,10 +26,10 @@ PLAN_HINT = (
 class ScoutRun:
     """Keeps the graph and its thread_id together, so a paused run can be resumed."""
 
-    def __init__(self, llm: ScoutLLM, client: JSearchClient):
+    def __init__(self, llm: ScoutLLM, client: JSearchClient, store: BaseStore | None = None):
         self.llm = llm
         self.client = client
-        self.graph = build_graph(llm, client)
+        self.graph = build_graph(llm, client, store)
         self.thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
         self.pauses = 0  # how many times this run has stopped for the user
 
@@ -65,9 +66,9 @@ class ScoutRun:
 
 
 def new_run(offline: bool = False) -> ScoutRun:
-    """A fresh run with the real LLM and the real JSearch client."""
+    """A fresh run with the real LLM, the real JSearch client and the memory on disk."""
     client = JSearchClient(api_key=os.environ["RAPIDAPI_KEY"].strip(), offline=offline)
-    return ScoutRun(get_llm(), client)
+    return ScoutRun(get_llm(), client, memory.open_store(config.MEMORY_FILE))
 
 
 def file_name(brief: dict) -> str:

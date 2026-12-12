@@ -9,7 +9,7 @@ from typing import get_args
 
 import streamlit as st
 
-from scout import config, runner
+from scout import config, memory, runner
 from scout.llm import LLMUnavailable
 from scout.schemas import DatePosted
 
@@ -17,6 +17,7 @@ STEP_LABELS = {
     "intake": "Read the request",
     "check_clarity": "Checked if the request is clear",
     "clarify": "Received your answers",
+    "choose_currency": "Chose the currency",
     "plan_search": "Planned the job titles",
     "review_plan": "Received your search plan",
     "fetch": "Chose the searches",
@@ -54,6 +55,16 @@ def show_request_form() -> None:
         continue_run(partial(run.start, review_plan=review), request)
     elif submitted:
         st.warning("Please enter a role and a location.")
+
+
+def show_remembered_currency() -> None:
+    store = memory.open_store(config.MEMORY_FILE)
+    code = memory.remembered_currency(store)
+    if code:
+        st.caption(f"Salaries are shown in {code}, as you asked before. Name another currency to change it.")
+        if st.button(f"Forget {code}"):
+            memory.forget_currency(store)
+            st.rerun()
 
 
 def show_questions(questions: list[str]) -> None:
@@ -106,6 +117,7 @@ if missing:
     st.stop()
 
 show_request_form()
+show_remembered_currency()
 pause = st.session_state.get("pause")
 if st.session_state.get("error"):
     st.error(st.session_state.error)

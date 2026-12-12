@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = PROJECT_ROOT / "cache"
+MEMORY_FILE = PROJECT_ROOT / "memory" / "preferences.db"  # remembered between runs
 
 load_dotenv(PROJECT_ROOT / ".env")
 

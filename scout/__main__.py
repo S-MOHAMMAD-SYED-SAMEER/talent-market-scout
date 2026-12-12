@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from typing import get_args
 
-from scout import config, runner
+from scout import config, memory, runner
 from scout.llm import LLMUnavailable
 from scout.schemas import DatePosted
 
@@ -37,6 +37,7 @@ def main() -> int:
     parser.add_argument("request", help='for example "Data Analyst, Bangalore"')
     parser.add_argument("--offline", action="store_true", help="use cached searches only (0 credits)")
     parser.add_argument("--review-plan", action="store_true", help="approve or edit the search plan before searching")
+    parser.add_argument("--forget-currency", action="store_true", help="delete the remembered currency first")
     parser.add_argument("--output", type=Path, default=Path("output"), help="folder for the brief files")
     args = parser.parse_args()
 
@@ -46,6 +47,8 @@ def main() -> int:
         return 1
 
     print(f"Running with {config.LLM_PROVIDER}{' (offline)' if args.offline else ''}")
+    if args.forget_currency:
+        memory.forget_currency(memory.open_store(config.MEMORY_FILE))
     run = runner.new_run(args.offline)
     try:
         pause = run.start(args.request, print_step, args.review_plan)

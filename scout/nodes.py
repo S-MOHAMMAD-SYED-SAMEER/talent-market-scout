@@ -7,9 +7,10 @@ from typing import get_args
 
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
+from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 
-from scout import config, prompts, relevance, stats
+from scout import config, memory, prompts, relevance, stats
 from scout.jsearch import JSearchClient
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.pay import CURRENCY_BY_COUNTRY
@@ -75,6 +76,21 @@ def clarify(state: ScoutState) -> dict:
     }
 
 
+def choose_currency(state: ScoutState, store: BaseStore) -> dict:
+    """The currency the user wrote, else the remembered one, else the country's own."""
+    wanted = state["currency"]
+    user_text = " ".join([state["request_text"], *state.get("answers_given", [])])
+    if memory.is_written_in(wanted, user_text):
+        memory.remember_currency(store, wanted)
+        return {"assumptions": [f"Salaries are shown in {wanted}, as requested. This is remembered for later runs"]}
+
+    remembered = memory.remembered_currency(store)
+    currency = remembered or CURRENCY_BY_COUNTRY.get(state["country"], "USD")
+    source = "remembered from an earlier request" if remembered else "based on the country"
+    unsupported = f" ({wanted} is not supported)" if wanted and wanted not in config.UNITS_PER_USD else ""
+    return {"currency": currency, "assumptions": [f"Salaries are shown in {currency}, {source}{unsupported}"]}
+
+
 # ---------- 2. Gather postings ----------
 
 
@@ -89,7 +105,7 @@ def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
             work_mode=state["work_mode"] or "any",
         ),
     )
-    update = {
+    return {
         "search_plan": {
             "title_variants": relevance.keep_same_job_titles(planned.title_variants, state["role"]),
             "location": planned.location,
@@ -99,12 +115,6 @@ def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
             "target_postings": config.MIN_POSTINGS,
         }
     }
-    if state["currency"] not in config.UNITS_PER_USD:  # none given, or one we cannot convert
-        currency = CURRENCY_BY_COUNTRY.get(state["country"], "USD")
-        wanted = f" ({state['currency']} is not supported)" if state["currency"] else ""
-        update["currency"] = currency
-        update["assumptions"] = [f"Salaries are shown in {currency}, based on the country{wanted}"]
-    return update
 
 
 def review_plan(state: ScoutState) -> dict:

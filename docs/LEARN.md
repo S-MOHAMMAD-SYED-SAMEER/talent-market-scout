@@ -50,6 +50,7 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `scout/analysis.py` | Nodes that read postings in batches and calculate the numbers |
 | `scout/brief.py` | Nodes that write the brief and turn it into Markdown |
 | `scout/graph.py` | Connects the nodes and holds the two routing decisions |
+| `scout/memory.py` | Remembers the user's currency between runs, in a small database file |
 | `scout/runner.py` | One run: start, pause, resume, save. Shared by the two files below |
 | `scout/__main__.py` | The command line |
 | `app.py` | The web page (Streamlit) |
@@ -62,7 +63,8 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `intake` | no | Cleans the request and sets the counters to zero |
 | `check_clarity` | yes | Finds role, location, country and so on, and says if that is enough to search. If not, writes 1-3 questions |
 | `clarify` | no | Pauses, shows the questions, stores the answers |
-| `plan_search` | yes | Lists job titles that mean the same role. Python adds country, target and currency |
+| `choose_currency` | no | Uses the currency the user wrote, else the remembered one, else the country's own |
+| `plan_search` | yes | Lists job titles that mean the same role. Python adds country and target |
 | `review_plan` | no | Optional second pause: shows the plan, and continues with the version the user approves |
 | `fetch` | yes | The model decides which searches to make. It only *asks* for them here |
 | `search_tool` | no | LangGraph's `ToolNode`. It *runs* the searches the model asked for |
@@ -77,7 +79,7 @@ number is calculated in Python, and Python checks what the LLM points at.
 
 A conditional edge is a small function that looks at the state and returns the name of the next node.
 
-1. **`route_after_clarity`**: go to `plan_search` if the request is clear, or if we have already
+1. **`route_after_clarity`**: go to `choose_currency` if the request is clear, or if we have already
    asked twice. Otherwise go to `clarify`.
 2. **`route_after_plan`**: go to `review_plan` if the user asked to check the plan, otherwise to `fetch`.
 3. **`route_after_count`**: go to `analyse_batches` if we have at least 15 relevant postings, or both
@@ -112,6 +114,20 @@ One node cannot hold both pauses, as they happen at different moments.
 
 **Limit:** `MemorySaver` keeps the state in memory. If the program closes, the paused run is lost.
 A database checkpointer would fix that.
+
+## Long-term memory: the store
+
+| | Checkpointer (`MemorySaver`) | Store (`SqliteStore`) |
+|---|---|---|
+| Remembers | The whole state of **one** run | Small facts **across** runs |
+| Found by | `thread_id` | a namespace and a key: `("preferences",)`, `"currency"` |
+| Lives | in memory | in the file `memory/preferences.db` |
+
+`graph.compile(checkpointer=..., store=...)` connects both. LangGraph gives the store to any node that has a
+`store` parameter; only `choose_currency` does.
+
+The LLM may fill in a currency nobody asked for, such as INR for Bangalore. So Python saves it only if the user really
+wrote it ("INR", "rupees", "₹"). If the file is damaged, the agent continues with a memory that lasts until it closes.
 
 ## How tool calling works
 
@@ -259,4 +275,5 @@ still finishes with Python's own sentences.
 10. Why can two runs of the same request still differ a little?
 11. Why does the web page keep `ScoutRun` in `st.session_state`?
 12. Why is the senior share not counted on every posting?
-13. Why is the plan review optional, and what happens if the user deletes every title?
+13. What is the difference between the checkpointer and the store?
+14. Why is the plan review optional, and what happens if the user deletes every title?

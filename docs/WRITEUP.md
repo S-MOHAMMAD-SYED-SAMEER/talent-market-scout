@@ -7,7 +7,7 @@ The agent turns a hiring request into a market brief built from real job posting
 
 A LangGraph `StateGraph` with a typed state. Each node does one job and returns only the fields it changed.
 
-`intake → check_clarity → plan_search → fetch → search_tool → dedupe_and_count → analyse_batches → merge → write_brief → render`
+`intake → check_clarity → choose_currency → plan_search → fetch → search_tool → dedupe_and_count → analyse_batches → merge → write_brief → render`
 
 Conditional edges make the decisions. An unclear request goes to `clarify`. Fewer than 15 relevant postings goes to
 `broaden`, at most twice. The LLM judges clarity, plans job titles, issues the search calls, and points at skills and
@@ -25,7 +25,8 @@ brief links every posting behind the numbers.
 calls `interrupt()`, and the checkpointer keeps the state under a `thread_id`. `Command(resume=answers)` continues the same
 run. LangGraph runs a paused node again from its first line, so the LLM check sits in a separate node and is not
 repeated. After two vague rounds the agent continues with its best guess and records it as an assumption.
-An optional second pause lets the user edit the search plan before any API credit is spent.
+An optional second pause lets the user edit the search plan before any API credit is spent. A LangGraph `Store` on disk
+remembers the user's currency for later runs.
 
 ## Failure modes
 
@@ -36,7 +37,7 @@ An optional second pause lets the user edit the search plan before any API credi
 - **Pay is often missing or odd.** One Austin posting offers $300/hr, or USD 624,000 a year. It is flagged and kept; the
   median (USD 177,000) hardly moves.
 - **Relevance is strict.** A title must contain the role's words, so "Reporting Analyst" is missed for "data analyst".
-- **Runs can differ.** The model decides how many searches to make. In one of four Gemini test runs it made one instead of
+- **Runs can differ.** The model decides how many searches to make. In two of five Gemini test runs it made one instead of
   three, and the brief used 10 postings instead of 27.
 - **The wording check covers numbers only.** A wrong claim without a number would pass.
 - **Over 200 postings is proven only with 250 made-up postings**, because a run is capped at 12 API credits.

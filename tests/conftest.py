@@ -10,6 +10,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from tenacity import wait_none
 
+from scout import config
 from scout.jsearch import JSearchClient
 from scout.llm import ScoutLLM
 from scout.schemas import BatchFacts, BriefWording, ClarityCheck, InsightWording, PlannedSearch, PostingFacts
@@ -33,6 +34,12 @@ def block_network(monkeypatch):
 
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket, "getaddrinfo", refuse_lookup)
+
+
+@pytest.fixture(autouse=True)
+def separate_memory(monkeypatch, tmp_path):
+    """Tests never read or change the user's own remembered currency."""
+    monkeypatch.setattr(config, "MEMORY_FILE", tmp_path / "memory" / "preferences.db")
 
 
 def load_fixture(name: str) -> dict:

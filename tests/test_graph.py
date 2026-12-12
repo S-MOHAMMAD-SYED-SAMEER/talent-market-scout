@@ -16,7 +16,7 @@ REQUEST = {"request_text": "Software Engineer, Austin"}
 
 @pytest.mark.parametrize(
     "is_clear, rounds, expected",
-    [(True, 0, "plan_search"), (False, 0, "clarify"), (False, 1, "clarify"), (False, 2, "plan_search")],
+    [(True, 0, "choose_currency"), (False, 0, "clarify"), (False, 1, "clarify"), (False, 2, "choose_currency")],
 )
 def test_route_after_clarity(is_clear, rounds, expected):
     assert route_after_clarity({"is_clear": is_clear, "clarify_rounds": rounds}) == expected

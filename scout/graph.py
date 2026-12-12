@@ -7,6 +7,8 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.prebuilt import ToolNode
+from langgraph.store.base import BaseStore
+from langgraph.store.memory import InMemoryStore
 
 from scout import analysis, brief, config, nodes
 from scout.jsearch import JSearchClient
@@ -15,10 +17,10 @@ from scout.state import ScoutState
 from scout.tools import make_search_jobs_tool
 
 
-def route_after_clarity(state: ScoutState) -> Literal["clarify", "plan_search"]:
+def route_after_clarity(state: ScoutState) -> Literal["clarify", "choose_currency"]:
     """Decision 1: is the request clear, or have we already asked twice?"""
     if state["is_clear"] or state["clarify_rounds"] >= config.MAX_CLARIFY_ROUNDS:
-        return "plan_search"
+        return "choose_currency"
     return "clarify"
 
 
@@ -37,14 +39,18 @@ def route_after_count(state: ScoutState) -> Literal["analyse_batches", "broaden"
     return "broaden"
 
 
-def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
-    """Build one graph per run. `partial` hands each node the objects it needs."""
+def build_graph(llm: ScoutLLM, client: JSearchClient, store: BaseStore | None = None) -> CompiledStateGraph:
+    """Build one graph per run. `partial` hands each node the objects it needs.
+
+    LangGraph itself hands the store to every node that has a `store` parameter.
+    """
     search_jobs = make_search_jobs_tool(client)
     graph = StateGraph(ScoutState)
 
     graph.add_node("intake", nodes.intake)
     graph.add_node("check_clarity", partial(nodes.check_clarity, llm=llm))
     graph.add_node("clarify", nodes.clarify)
+    graph.add_node("choose_currency", nodes.choose_currency)
     graph.add_node("plan_search", partial(nodes.plan_search, llm=llm))
     graph.add_node("review_plan", nodes.review_plan)
     graph.add_node("fetch", partial(nodes.fetch, llm=llm, search_jobs=search_jobs))
@@ -60,6 +66,7 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_edge("intake", "check_clarity")
     graph.add_conditional_edges("check_clarity", route_after_clarity)
     graph.add_edge("clarify", "check_clarity")
+    graph.add_edge("choose_currency", "plan_search")
     graph.add_conditional_edges("plan_search", route_after_plan)
     graph.add_edge("review_plan", "fetch")
     graph.add_edge("fetch", "search_tool")
@@ -71,5 +78,6 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_edge("write_brief", "render")
     graph.add_edge("render", END)
 
-    # The checkpointer saves the state after every step, so a paused run can resume.
-    return graph.compile(checkpointer=MemorySaver())
+    # The checkpointer saves this run after every step, so it can pause and resume.
+    # The store keeps preferences for all later runs.
+    return graph.compile(checkpointer=MemorySaver(), store=store or InMemoryStore())

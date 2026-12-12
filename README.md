@@ -34,6 +34,10 @@ Or use the web page, which shows the questions as a form and lets you download t
 To check the search plan before any credit is spent, add `--review-plan`, or tick the box on the web page. You
 can change the job titles, location and dates. It is a choice, so a clear request still runs straight through.
 
+Salaries are shown in the country's currency unless you name another ("Data Analyst, Pune, in dollars"). Your choice
+is remembered for later runs. Name another currency to change it, or delete it with `--forget-currency` or the button
+on the web page.
+
 The command line prints the brief and saves it to `output/`. Add `--offline` to use only saved searches and spend no
 JSearch credits. A live run spends at most 12 credits; the free plan has 200 per month.
 
@@ -95,6 +99,7 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 - **Relevance is strict.** A posting counts only if its title contains the role's words, so some
   equivalent titles are missed.
 - **Exchange rates are fixed** in `scout/config.py` (11 December 2026).
+- **One user.** The remembered currency is shared by everyone who uses the same installation.
 - **Paused runs live in memory** and are lost if the program closes.
 
 See [docs/LEARN.md](docs/LEARN.md) for how each part works, and [docs/WRITEUP.md](docs/WRITEUP.md) for the one-page
