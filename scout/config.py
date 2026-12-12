@@ -39,6 +39,7 @@ SENIOR_SHARE = 50  # % of titles asking for senior people, who are scarcer
 HIGH_CONFIDENCE = 30  # postings behind an insight
 MEDIUM_CONFIDENCE = 10
 MIN_SALARIES_FOR_RANGE = 4  # with fewer, a "middle 50%" means nothing
+OUTLIER_FACTOR = 3  # pay above 3x the median, or below a third of it, is flagged
 
 # --- Salary ---
 # How many units of each currency one US dollar buys (European Central Bank; AED is fixed to USD).

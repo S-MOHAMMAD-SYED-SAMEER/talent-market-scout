@@ -78,6 +78,7 @@ def merge(state: ScoutState) -> dict:
         if salary:
             salaries.append(salary)
 
+    compensation = stats.compensation(salaries, len(postings), currency)
     skills_per_posting = [facts["skills"] for facts in extracted.values()]
     ranked_skills = skills.count_skills(skills_per_posting)
     top_skills = [skill for skill, _ in ranked_skills[: config.TOP_SKILLS]]
@@ -97,7 +98,8 @@ def merge(state: ScoutState) -> dict:
             "postings_in_location": sum(is_in_place(posting, state["location"]) for posting in postings),
             "postings_anywhere": sum(posting["location"].strip().lower() == "anywhere" for posting in postings),
             "demand": stats.demand(postings, found_by_general_searches(state), date.today()),
-            "compensation": stats.compensation(salaries, len(postings), currency),
+            "compensation": compensation,
+            "pay_outliers": pay.outlier_notes(salaries, compensation["median"], currency),
             "skills": [{"skill": skill, "postings": count} for skill, count in ranked_skills[:15]],
             "postings_read_for_skills": len(extracted),
             "postings_with_top_skills": skills.count_postings_with_any(skills_per_posting, top_skills),

@@ -245,6 +245,18 @@ def test_brief_says_how_many_postings_are_remote(make_client):
     assert "5 of these 20 postings give their location as Anywhere" in result["insights"][1]["text"]
 
 
+def test_pay_outlier_is_kept_and_named_in_the_run_notes(make_client):
+    jobs = synthetic_jobs(20)["data"]["jobs"]  # 4 of them state $100,000 to $140,000
+    jobs[1]["job_description"] += "\nPay: $300/hr"
+    client, _ = make_client({"data": {"jobs": jobs}})
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
+
+    assert len(result["salaries"]) == 5  # still counted
+    assert result["analysis"]["compensation"]["median"] == 120_000
+    assert len(result["brief"]["run_notes"]["pay_outliers"]) == 1
+    assert '**Possible pay outlier:** "$300/hr" is USD 624,000 a year' in result["brief_markdown"]
+
+
 def test_no_postings_gives_an_honest_brief(make_client):
     client, _ = make_client({"data": {"jobs": []}})
     result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)["brief"]

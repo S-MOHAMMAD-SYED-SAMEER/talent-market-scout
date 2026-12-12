@@ -107,6 +107,7 @@ class RunNotes(BaseModel):
     postings_analysed: int
     postings_excluded: dict[str, int]  # reason -> number of postings
     pay_quotes_rejected: dict[str, int]  # reason -> number of quotes
+    pay_outliers: list[str]  # salaries far from the median, kept in the data
     searches: list[SearchMade]  # every search, in the order it was made
     searches_broadened: list[str]
     assumptions: list[str]

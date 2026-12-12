@@ -186,6 +186,23 @@ def to_annual(posting_id: str, quote: str, source: str, pay: dict, currency: str
     )
 
 
+def outlier_notes(salaries: list[Salary], middle: int | None, currency: str) -> list[str]:
+    """Name every salary far from the median. It stays in the data: it may be real."""
+    notes = []
+    for salary in salaries:
+        if salary["value"] > middle * config.OUTLIER_FACTOR:
+            distance = f"more than {config.OUTLIER_FACTOR} times"
+        elif salary["value"] < middle / config.OUTLIER_FACTOR:
+            distance = f"less than 1/{config.OUTLIER_FACTOR} of"
+        else:
+            continue
+        notes.append(
+            f'"{salary["quote"]}" is {currency} {salary["value"]:,} a year, {distance} the median ({currency} {middle:,}). '
+            "It is kept in the data; using the median and the middle 50% limits its effect"
+        )
+    return notes
+
+
 def postings(count: int) -> str:
     return "1 posting" if count == 1 else f"{count} postings"
 

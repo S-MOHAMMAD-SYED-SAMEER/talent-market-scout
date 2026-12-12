@@ -87,9 +87,12 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
   brief then names the area searched and how many postings are in the requested city.
 - **A city search also returns remote jobs.** They count as relevant, and the brief says how many there
   are (6 of 18 in the Austin sample).
+- **Extreme salaries are kept.** Pay above 3 times the median, or below a third of it, is flagged in the run
+  notes as a possible outlier. The median and the middle 50% limit its effect.
 - **Relevance is strict.** A posting counts only if its title contains the role's words, so some
   equivalent titles are missed.
 - **Exchange rates are fixed** in `scout/config.py` (11 December 2026).
 - **Paused runs live in memory** and are lost if the program closes.
 
-See [docs/LEARN.md](docs/LEARN.md) for how each part works.
+See [docs/LEARN.md](docs/LEARN.md) for how each part works, and [docs/WRITEUP.md](docs/WRITEUP.md) for the one-page
+write-up.

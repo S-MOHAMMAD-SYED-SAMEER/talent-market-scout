@@ -189,6 +189,7 @@ def build_run_notes(state: ScoutState, problems: list[str]) -> RunNotes:
         postings_analysed=len(state["postings"]),
         postings_excluded=dict(Counter(posting["reason"] for posting in state["excluded"])),
         pay_quotes_rejected=state["analysis"]["pay_quotes_rejected"],
+        pay_outliers=state["analysis"]["pay_outliers"],
         searches=list_searches(state),
         searches_broadened=state.get("broaden_log", []),
         assumptions=state.get("assumptions", []),
@@ -264,6 +265,7 @@ def render(state: ScoutState) -> dict:
         lines.append(f"- **Search:** {search.query} ({search.country}, {pages}): {found}")
     lines += [f"- **Excluded:** {count} ({reason})" for reason, count in notes.postings_excluded.items()]
     lines += [f"- **Pay text rejected:** {count} ({reason})" for reason, count in notes.pay_quotes_rejected.items()]
+    lines += [f"- **Possible pay outlier:** {note}" for note in notes.pay_outliers]
     lines += [f"- **Search broadened:** {note}" for note in notes.searches_broadened]
     lines += [f"- **Assumption:** {note}" for note in notes.assumptions]
     lines += [f"- **Problem handled:** {note}" for note in notes.problems]

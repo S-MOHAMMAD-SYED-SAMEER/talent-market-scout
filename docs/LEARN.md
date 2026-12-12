@@ -113,7 +113,8 @@ The model issues the calls, and decides how many searches to make and how many p
 sets the titles (in plan order), location, country and dates, and enforces the limits: 3 searches, 1
 page each in the first round and up to 2 later. Two reasons:
 
-- **Repeatable:** the same plan always gives the same searches.
+- **Repeatable:** the same plan gives the same titles in the same order. The model can still make fewer
+  searches than planned.
 - **A real bug:** when the plan was widened to "Texas", the model kept copying "Austin, Texas" from its
   earlier searches, so broadening did nothing.
 
@@ -172,6 +173,9 @@ JSearch's salary fields were empty in every posting we saw, but some postings st
 
 For each posting we use the middle of its range. From those we take the median and the middle 50%
 (P25 to P75). With fewer than 4 salaries we give no range, because it would mean nothing.
+
+**Outliers:** pay above 3 times the median, or below a third of it, is named in the run notes. It stays in
+the data, because it may be real ($300/hr in Austin is). The median and the middle 50% hardly move.
 
 Real example: one posting says "65K80K a month", with the dash missing. The parser reads it as 65K
 to 80K.

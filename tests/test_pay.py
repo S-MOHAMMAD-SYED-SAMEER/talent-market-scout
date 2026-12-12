@@ -3,7 +3,7 @@
 import pytest
 
 from scout.jsearch import to_posting
-from scout.pay import PayRejected, conversion_notes, salary_for
+from scout.pay import PayRejected, conversion_notes, outlier_notes, salary_for
 
 
 def posting(text="", **fields):
@@ -93,3 +93,15 @@ def test_conversions_are_recorded():
     assert "per hour was multiplied by 2080" in notes
     assert "1 USD = 92.42 INR" in notes
     assert "up to X" in notes
+
+
+def test_outliers_are_flagged_but_not_exactly_at_the_limit():
+    quotes = ["$300/hr", "$177,000 a year", "$531,000 a year", "$59,000 a year", "$58,000 a year"]
+    notes = outlier_notes([salary(quote) for quote in quotes], 177_000, "USD")
+    assert len(notes) == 2  # 531,000 is exactly 3x and 59,000 exactly a third
+    assert '"$300/hr" is USD 624,000 a year, more than 3 times the median (USD 177,000)' in notes[0]
+    assert '"$58,000 a year"' in notes[1] and "less than 1/3 of the median" in notes[1]
+
+
+def test_no_salaries_have_no_outliers():
+    assert outlier_notes([], None, "USD") == []
