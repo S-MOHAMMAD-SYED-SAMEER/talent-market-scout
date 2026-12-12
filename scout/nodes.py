@@ -4,6 +4,7 @@ Each node does one job and returns only the state fields it changed.
 """
 
 from typing import get_args
+from uuid import uuid4
 
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
@@ -16,6 +17,7 @@ from scout.llm import LLMUnavailable, ScoutLLM
 from scout.pay import CURRENCY_BY_COUNTRY
 from scout.schemas import ClarityCheck, DatePosted, PlannedSearch
 from scout.state import ScoutState, SearchPlan
+from scout.tools import search_query
 
 # ---------- 1. Understand the request ----------
 
@@ -190,12 +192,17 @@ def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
             raise  # nothing to report on yet
         return {"messages": [AIMessage(content="")], "errors": [f"Could not search further: {error}"]}
 
-    # The model decides how many searches to make and how many pages to read. Python fixes
-    # the titles, their order and the other settings, so the same plan gives the same searches.
-    tool_calls = reply.tool_calls[: len(titles)]
-    for call, title in zip(tool_calls, titles):
-        pages = min(max(int(call["args"].get("num_pages") or 1), min_pages), max_pages)
-        call["args"] = {
+    # The model issues the calls and chooses the pages. Python makes sure that every planned title
+    # is searched exactly once, in plan order, with the settings of the plan.
+    requested = {str(call["args"].get("title", "")).strip().lower(): call for call in reply.tool_calls}
+    tool_calls, added = [], []
+    for title in titles:
+        call = requested.get(title.lower())
+        pages = int(call["args"].get("num_pages") or 1) if call else 1
+        pages = min(max(pages, min_pages), max_pages)
+        if not call:  # guardrail: the model skipped this title
+            added.append(f"{search_query(title, plan['location'])} ({pages} page{'s' if pages > 1 else ''})")
+        args = {
             "title": title,
             "location": plan["location"],
             "country": plan["country"],
@@ -203,11 +210,9 @@ def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
             "date_posted": plan["date_posted"],
             "remote_only": plan["remote_only"],
         }
-
-    update = {"messages": [AIMessage(content="", tool_calls=tool_calls)]}
-    if not tool_calls:
-        update["errors"] = ["The model did not request any search in this round"]
-    return update
+        call_id = call["id"] if call else f"guardrail-{uuid4()}"
+        tool_calls.append({"name": search_jobs.name, "id": call_id, "args": args})
+    return {"messages": [AIMessage(content="", tool_calls=tool_calls)], "searches_added": added}
 
 
 def dedupe_and_count(state: ScoutState, client: JSearchClient) -> dict:

@@ -194,6 +194,7 @@ def build_run_notes(state: ScoutState, problems: list[str]) -> RunNotes:
         pay_quotes_rejected=state["analysis"]["pay_quotes_rejected"],
         pay_outliers=state["analysis"]["pay_outliers"],
         searches=list_searches(state),
+        searches_added=state.get("searches_added", []),
         searches_broadened=state.get("broaden_log", []),
         assumptions=state.get("assumptions", []),
         problems=problems,
@@ -268,6 +269,7 @@ def render(state: ScoutState) -> dict:
         pages = "1 page" if search.pages == 1 else f"{search.pages} pages"
         found = search.error or f"{search.postings_found} postings"
         lines.append(f"- **Search:** {search.query} ({search.country}, {pages}): {found}")
+    lines += [f"- **Search added by the guardrail:** {search}; the model had skipped it" for search in notes.searches_added]
     lines += [f"- **Excluded:** {count} ({reason})" for reason, count in notes.postings_excluded.items()]
     lines += [f"- **Pay text rejected:** {count} ({reason})" for reason, count in notes.pay_quotes_rejected.items()]
     lines += [f"- **Possible pay outlier:** {note}" for note in notes.pay_outliers]

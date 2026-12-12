@@ -6,6 +6,11 @@ from scout.jsearch import JSearchClient, JSearchError
 from scout.schemas import DatePosted
 
 
+def search_query(title: str, location: str) -> str:
+    """The query format is fixed here, so the same search always hits the cache."""
+    return f"{title} jobs in {location}"
+
+
 def make_search_jobs_tool(client: JSearchClient) -> BaseTool:
     """Build the tool around this run's client."""
 
@@ -28,8 +33,7 @@ def make_search_jobs_tool(client: JSearchClient) -> BaseTool:
             date_posted: How recent the postings must be.
             remote_only: True to return only remote jobs.
         """
-        # The query format is fixed here so the same search always hits the cache.
-        query = f"{title} jobs in {location}"
+        query = search_query(title, location)
         search = {"query": query, "country": country, "pages": num_pages}
         try:
             postings = client.search(query, country, num_pages, date_posted, remote_only)

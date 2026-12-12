@@ -159,13 +159,15 @@ class FakeChatModel:
         )
 
     def _tool_calls(self, _, prompt):
+        """Asks for the first titles listed in the prompt, then for titles nobody planned."""
         self.fetch_rounds += 1
+        titles = re.findall(r"^\d+\. (.*)$", prompt, re.MULTILINE) + [f"unplanned job {n}" for n in range(9)]
         calls = [
             {
                 "name": "search_jobs",
                 "id": f"call-{self.fetch_rounds}-{n}",
                 "args": {
-                    "title": f"software engineer {self.fetch_rounds}-{n}",
+                    "title": titles[n].title(),
                     "location": "Austin, Texas",
                     "country": "us",
                     "num_pages": self.num_pages,
@@ -184,5 +186,5 @@ class _Reply:
     def __init__(self, answer, schema):
         self.answer, self.schema = answer, schema
 
-    def invoke(self, prompt):
+    def invoke(self, prompt, config=None):
         return self.answer(self.schema, prompt)

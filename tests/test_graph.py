@@ -171,7 +171,7 @@ def test_broaden_stops_after_two_retries_and_says_so(make_client):
     client, server = make_client(fake_jobs("Software Engineer", 3))
     result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
-    assert len(server.requests) == 3  # first search + 2 retries
+    assert len(server.requests) == 4  # 1 title in Austin, 2 titles in Texas, then 1 new title
     assert result["broaden_retries"] == 2
     assert len(result["broaden_log"]) == 2
     assert len(result["postings"]) == 3  # the repeats were not counted again
@@ -185,7 +185,7 @@ def test_broadened_location_is_really_searched(make_client):
     result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     places = [request.url.params["query"].split(" jobs in ")[1] for request in server.requests]
-    assert places == ["Austin, Texas", "Texas", "Texas"]
+    assert places == ["Austin, Texas", "Texas", "Texas", "Texas"]  # never wider than the state
     assert any("widened from 'Austin, Texas' to 'Texas'" in note for note in result["assumptions"])
 
 
@@ -201,7 +201,7 @@ def searches_sent(server) -> list[tuple[str, str]]:
 
 
 def test_python_fixes_titles_order_and_limits(make_client):
-    """The fake model asks for 5 searches of 9 pages with its own titles. The plan wins."""
+    """The fake model asks for 5 searches of 9 pages, two of them not planned. The plan wins."""
     client, server = make_client(fake_jobs("Software Engineer", 3))
     llm = fake_llm([clear_check()], searches_per_fetch=5, num_pages=9)
     llm.models[0][1].plans[0] = FIVE_TITLES
@@ -245,7 +245,7 @@ def test_api_errors_are_stored_and_the_run_finishes(make_client):
     client, _ = make_client(403)
     result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
-    assert result["errors"] == ["JSearch returned HTTP 403"] * 3  # one per round, none repeated
+    assert result["errors"] == ["JSearch returned HTTP 403"] * 4  # one per search, none repeated
     assert result["postings"] == []
     assert result["brief_markdown"]
 
@@ -266,10 +266,26 @@ def fail(prompt):
     raise RuntimeError("the model is down")
 
 
-def test_model_that_requests_no_search_does_not_crash(make_client):
+@pytest.mark.parametrize("made_by_model", [0, 1, 2, 3])
+def test_guardrail_adds_the_searches_the_model_skipped(make_client, made_by_model):
     client, server = make_client(fake_jobs("Software Engineer", 20))
-    result = build_graph(fake_llm([clear_check()], searches_per_fetch=0), client).invoke(REQUEST, THREAD)
+    llm = fake_llm([clear_check()], searches_per_fetch=made_by_model)
+    llm.models[0][1].plans[0] = FIVE_TITLES[:3]
+    result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
-    assert server.requests == []
-    assert len(result["errors"]) == 3
-    assert result["brief_markdown"]
+    queries = [f"{title} jobs in Austin, Texas" for title in FIVE_TITLES[:3]]
+    assert sorted(query for query, _ in searches_sent(server)) == sorted(queries)  # always all three
+    added = result["brief"]["run_notes"]["searches_added"]
+    assert added == [f"{query} (1 page)" for query in queries[made_by_model:]]  # and exactly the skipped ones
+    assert result["brief_markdown"].count("Search added by the guardrail") == 3 - made_by_model
+
+
+def test_guardrail_keeps_the_pages_the_model_chose(make_client):
+    """Second round: the model wants 2 pages of the first title. The added search reads 1."""
+    client, server = make_client(fake_jobs("Software Engineer", 3))
+    llm = fake_llm([clear_check()], searches_per_fetch=1, num_pages=2)
+    llm.models[0][1].plans[0] = FIVE_TITLES[:2]
+    build_graph(llm, client).invoke(REQUEST, THREAD)
+    second_round = dict(searches_sent(server)[2:5])
+    assert second_round["software engineer jobs in Texas"] == "2"
+    assert second_round["software developer jobs in Texas"] == "1"

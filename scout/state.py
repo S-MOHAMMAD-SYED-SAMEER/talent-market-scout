@@ -101,6 +101,7 @@ class ScoutState(TypedDict, total=False):
     messages: Annotated[list[AnyMessage], add_messages]  # tool calls and results
     postings: list[Posting]  # unique AND relevant postings
     excluded: list[Excluded]  # unique postings that do not match the role, and why
+    searches_added: Annotated[list[str], add]  # planned searches the model skipped, so Python added them
     broaden_retries: int  # how many times we broadened (max 2)
     broaden_log: Annotated[list[str], add]  # what each broadening changed
     data_is_thin: bool  # True while we have fewer postings than the target
