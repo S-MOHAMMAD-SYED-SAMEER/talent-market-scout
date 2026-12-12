@@ -106,6 +106,7 @@ def show_brief() -> None:
         mime="application/json",
     )
     st.caption(f"JSearch credits used in this run: {run.client.credits_used} of {config.MAX_CREDITS_PER_RUN} allowed")
+    st.caption(run.llm.usage.report().replace("$", "\\$").replace("\n", "  \n"))  # two spaces keep the line break
 
 
 st.set_page_config(page_title="Talent Market Scout", page_icon=":material/search:")

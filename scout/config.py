@@ -13,9 +13,20 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 # --- LLM ---
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-# gemini-3.8-flash also works, but its free tier allows only 20 requests per day (Dec 2026).
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
-CLAUDE_MODEL = "claude-sonnet-5-5"
+# The small model reads and plans. The writer is used only once per run, for the final wording.
+# The free tier of gemini-3.8-flash allows only 20 requests per day (Dec 2026).
+GEMINI_SMALL, GEMINI_WRITER = "gemini-3.5-flash-lite", "gemini-3.8-flash"
+CLAUDE_SMALL, CLAUDE_WRITER = "claude-haiku-5-5", "claude-sonnet-5-5"
+# With provider gemini, may a failing run switch to Claude, which is never free?
+ALLOW_CLAUDE_FALLBACK = os.getenv("ALLOW_CLAUDE_FALLBACK", "false").strip().lower() == "true"
+# US dollars per million tokens (input, output), read on 2026-12-12. Gemini's free tier costs nothing.
+PRICES = {
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.8-flash": (0.75, 3.75),  # doubles on 2027-01-01
+    "claude-haiku-5-5": (0.10, 0.50),
+    "claude-sonnet-5-5": (2.00, 10.00),
+}
+HAIKU_LONG_PROMPT, HAIKU_LONG_PRICE = 100_000, (0.50, 2.50)  # Haiku costs more for longer prompts
 LLM_KEY_NAMES = {"gemini": "GOOGLE_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
 # --- Human-in-the-loop ---

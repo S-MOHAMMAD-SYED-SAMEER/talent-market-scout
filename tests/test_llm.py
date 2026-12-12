@@ -21,7 +21,7 @@ class ScriptedModel:
     def with_structured_output(self, schema, method):
         return self
 
-    def invoke(self, prompt):
+    def invoke(self, prompt, config=None):
         self.calls += 1
         result = self.results.pop(0) if len(self.results) > 1 else self.results[0]
         if isinstance(result, Exception):
@@ -72,7 +72,7 @@ def test_batches_failing_together_switch_only_once():
     failing_together = Barrier(2, timeout=10)
 
     class FailsTogether(ScriptedModel):
-        def invoke(self, prompt):
+        def invoke(self, prompt, config=None):
             failing_together.wait()
             raise RuntimeError("PerDay quota used up")  # not retried, so each batch fails once
 

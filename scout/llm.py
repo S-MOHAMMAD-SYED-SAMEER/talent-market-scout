@@ -1,4 +1,4 @@
-"""Talks to the LLM: Gemini or Claude, with retries and a fallback to the other one."""
+"""Talks to the LLMs: a small and a better model, with retries and fallbacks."""
 
 import os
 from collections.abc import Callable
@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_exponential
 
 from scout import config
+from scout.usage import UsageMeter
 
 TIMEOUT_SECONDS = 60
 MAX_ATTEMPTS = 3
@@ -20,35 +21,17 @@ class LLMUnavailable(Exception):
     """Every configured model failed."""
 
 
-class ScoutLLM:
+class ModelChain:
     """Asks the first model; if it keeps failing, uses the next one for the rest of the run."""
 
-    def __init__(
-        self,
-        models: list[tuple[str, BaseChatModel]],
-        retry_wait=wait_exponential(multiplier=2, max=20),  # 2 s, then 4 s
-    ):
+    def __init__(self, models: list[tuple[str, BaseChatModel]], retry_wait, problems: list[str]):
         self.models = models  # (name, model) pairs, in order of preference
         self.retry_wait = retry_wait
+        self.problems = problems
         self.current = 0  # index of the model in use
-        self.problems: list[str] = []  # shown in the run notes
         self._lock = Lock()  # several batches may call the model at once
 
-    def ask(self, schema: type[BaseModel], prompt: str) -> BaseModel:
-        """Return a filled Pydantic object instead of free text.
-
-        "json_schema" is set explicitly because it works for both providers: the
-        Claude default forces a tool call, which Claude Sonnet 5.5 does not allow.
-        """
-        return self._call(
-            lambda model: model.with_structured_output(schema, method="json_schema").invoke(prompt)
-        )
-
-    def choose_tools(self, tools: list[BaseTool], prompt: str) -> AIMessage:
-        """Let the model decide which tool calls to make."""
-        return self._call(lambda model: model.bind_tools(tools).invoke(prompt))
-
-    def _call(self, request: Callable[[BaseChatModel], object]):
+    def call(self, request: Callable[[BaseChatModel], object]):
         while True:
             tried = self.current
             name, model = self.models[tried]
@@ -77,6 +60,43 @@ class ScoutLLM:
         return answer
 
 
+class ScoutLLM:
+    """A cheap model for reading and planning, and a better one for the final wording."""
+
+    def __init__(
+        self,
+        models: list[tuple[str, BaseChatModel]],
+        writers: list[tuple[str, BaseChatModel]] | None = None,  # None: the same models write too
+        retry_wait=wait_exponential(multiplier=2, max=20),  # 2 s, then 4 s
+    ):
+        self.models = models
+        self.problems: list[str] = []  # shown in the run notes
+        self.usage = UsageMeter()
+        self.small = ModelChain(models, retry_wait, self.problems)
+        self.writer = ModelChain(writers, retry_wait, self.problems) if writers else self.small
+
+    def ask(self, schema: type[BaseModel], prompt: str) -> BaseModel:
+        """Return a filled Pydantic object instead of free text."""
+        return self.small.call(self._fill(schema, prompt))
+
+    def write(self, schema: type[BaseModel], prompt: str) -> BaseModel:
+        """Like `ask`, with the better model. Used once per run."""
+        return self.writer.call(self._fill(schema, prompt))
+
+    def choose_tools(self, tools: list[BaseTool], prompt: str) -> AIMessage:
+        """Let the model decide which tool calls to make."""
+        return self.small.call(lambda model: model.bind_tools(tools).invoke(prompt, self._config))
+
+    def _fill(self, schema: type[BaseModel], prompt: str) -> Callable[[BaseChatModel], BaseModel]:
+        """"json_schema" is set explicitly because it works for every model we use: the
+        Claude default forces a tool call, which Claude Sonnet 5.5 does not allow."""
+        return lambda model: model.with_structured_output(schema, method="json_schema").invoke(prompt, self._config)
+
+    @property
+    def _config(self) -> dict:
+        return {"callbacks": [self.usage]}  # counts the tokens
+
+
 def describe(error: Exception) -> str:
     """A short reason for the run notes instead of a page of provider details."""
     if "429" in str(error):
@@ -91,33 +111,46 @@ def worth_retrying(error: BaseException) -> bool:
 
 
 def get_llm() -> ScoutLLM:
-    """LLM_PROVIDER first; the other provider is the fallback if its key is set."""
-    makers = {"gemini": make_gemini, "claude": make_claude}
-    order = sorted(makers, key=lambda name: name != config.LLM_PROVIDER)
-    available = [name for name in order if os.getenv(config.LLM_KEY_NAMES[name], "").strip()]
-    return ScoutLLM([(name, makers[name]()) for name in available])
+    """The models of LLM_PROVIDER first, then the fallbacks we have a key for."""
+    gemini = [config.GEMINI_SMALL, config.GEMINI_WRITER] if has_key("gemini") else []
+    claude = [config.CLAUDE_SMALL, config.CLAUDE_WRITER] if has_key("claude") else []
+    if config.LLM_PROVIDER == "claude":
+        small, writers = claude[:1] + gemini, claude[1:] + gemini[::-1]
+    else:
+        if not config.ALLOW_CLAUDE_FALLBACK:
+            claude = []
+        small, writers = gemini + claude[:1], gemini[::-1] + claude[1:]
+    return ScoutLLM([(name, make_model(name)) for name in small], [(name, make_model(name)) for name in writers])
+
+
+def has_key(provider: str) -> bool:
+    return bool(os.getenv(config.LLM_KEY_NAMES[provider], "").strip())
+
+
+def make_model(name: str) -> BaseChatModel:
+    return make_claude(name) if name.startswith("claude") else make_gemini(name)
 
 
 # The models' own retries are switched off, because ScoutLLM already retries.
-# No temperature is set: Claude Sonnet 5.5 rejects it, and Gemini 3.5 Flash-Lite ignores it.
+# No temperature is set: Claude 5.5 models reject it, and Gemini 3.5 Flash-Lite ignores it.
 
 
-def make_gemini() -> BaseChatModel:
+def make_gemini(name: str) -> BaseChatModel:
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     return ChatGoogleGenerativeAI(
-        model=config.GEMINI_MODEL,
+        model=name,
         api_key=os.environ["GOOGLE_API_KEY"].strip(),
         timeout=TIMEOUT_SECONDS,
         max_retries=1,  # here this means one attempt
     )
 
 
-def make_claude() -> BaseChatModel:
+def make_claude(name: str) -> BaseChatModel:
     from langchain_anthropic import ChatAnthropic
 
     return ChatAnthropic(
-        model=config.CLAUDE_MODEL,
+        model=name,
         api_key=os.environ["ANTHROPIC_API_KEY"].strip(),
         max_tokens=16000,
         timeout=TIMEOUT_SECONDS,

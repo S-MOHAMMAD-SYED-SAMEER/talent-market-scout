@@ -118,7 +118,7 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
             titles=", ".join(state["search_plan"]["title_variants"]),
         )
         try:
-            wording = llm.ask(BriefWording, prompt)
+            wording = llm.write(BriefWording, prompt)
         except LLMUnavailable as error:
             problems.append(f"The brief uses plain wording because no LLM was available: {error}")
 

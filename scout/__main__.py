@@ -56,7 +56,7 @@ def main() -> int:
             reply = ask_about_plan(pause["plan"]) if "plan" in pause else ask_user(pause["questions"])
             pause = run.resume(reply, print_step)
     except LLMUnavailable as error:
-        print(f"\nThe run stopped because no LLM is available: {error}")
+        print(f"\nThe run stopped because no LLM is available: {error}\n{run.llm.usage.report()}")
         return 1
 
     print("\n" + run.markdown)
@@ -65,6 +65,7 @@ def main() -> int:
     remaining = run.client.quota_remaining
     left = "unknown (no live call)" if remaining is None else remaining
     print(f"JSearch credits used in this run: {run.client.credits_used} | left this month: {left}")
+    print(run.llm.usage.report())
     return 0
 
 
