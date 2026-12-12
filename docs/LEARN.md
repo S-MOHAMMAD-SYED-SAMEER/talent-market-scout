@@ -47,7 +47,9 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `scout/analysis.py` | Nodes that read postings in batches and calculate the numbers |
 | `scout/brief.py` | Nodes that write the brief and turn it into Markdown |
 | `scout/graph.py` | Connects the nodes and holds the two routing decisions |
+| `scout/runner.py` | One run: start, pause, resume, save. Shared by the two files below |
 | `scout/__main__.py` | The command line |
+| `app.py` | The web page (Streamlit) |
 | `tests/` | Saved real responses, a fake LLM and a fake server. No network |
 
 ## The nodes
@@ -84,8 +86,9 @@ Routing functions cannot change the state. That is why `data_is_thin` is set in
 1. `clarify` calls `interrupt({"questions": [...]})`. The graph stops there.
 2. The **checkpointer** (`MemorySaver`) has saved the state after every step, under a
    **`thread_id`**. Think of a saved game: the thread id is the save slot.
-3. The command line sees `__interrupt__`, prints the questions and reads the answers.
-4. It runs the graph again with the **same** `thread_id` and `Command(resume=answers)`.
+3. `ScoutRun` sees `__interrupt__` and returns the questions. The command line or the web page shows
+   them and collects the answers.
+4. `ScoutRun.resume` runs the graph again with the **same** `thread_id` and `Command(resume=answers)`.
 5. LangGraph loads the saved state and runs `clarify` again **from its first line**. This time
    `interrupt()` returns the answers instead of stopping.
 6. `check_clarity` runs again and reads the answers.
@@ -106,16 +109,21 @@ A database checkpointer would fix that.
   `search_jobs(title="data analyst", num_pages=1)`. Nothing has run yet.
 - `ToolNode` runs those calls and adds the results to `messages`.
 
-The model chooses the titles, how many searches and how many pages. Python then enforces the
-limits (3 searches; 1 page each in the first round, up to 2 later) and sets location, country and date from the plan. This was added
-after a real bug: when the plan was widened to "Texas", the model kept copying "Austin, Texas"
-from its earlier searches, so broadening did nothing.
+The model issues the calls, and decides how many searches to make and how many pages to read. Python
+sets the titles (in plan order), location, country and dates, and enforces the limits: 3 searches, 1
+page each in the first round and up to 2 later. Two reasons:
+
+- **Repeatable:** the same plan always gives the same searches.
+- **A real bug:** when the plan was widened to "Texas", the model kept copying "Austin, Texas" from its
+  earlier searches, so broadening did nothing.
+
+Every search is listed in the run notes with its query, country, pages and result.
 
 The tool returns two things: a short sentence for the model, and the full postings for Python
 (called the *artifact*). This keeps thousands of words of job text out of the prompt.
 
-Each `fetch` builds a fresh prompt with a list of the searches already done, instead of replaying
-the old conversation. That makes it safe to cut extra tool calls.
+Each `fetch` builds a fresh prompt with only the titles to search now, instead of replaying the old
+conversation. That makes it safe to cut or change tool calls.
 
 ## The JSearch client
 
@@ -190,13 +198,32 @@ to 29, Low is under 10.
 
 **Hiring outlook** counts three signs that hiring is hard: 15 or more employers, at least half of the
 dated postings from the last 14 days, and at least half of the titles senior. None or one sign is
-Favourable, two is Competitive, three is Hard to fill. With under 15 postings it says Competitive as
-a neutral default and explains why. We only see demand: JSearch does not show how many candidates exist.
+Favourable, two is Competitive, three is Hard to fill.
+
+- With under 15 postings the rating is a neutral Competitive, its confidence is Low, and the reason
+  says "Tentative: based on only N postings".
+- The senior share uses only searches without a level word. We often search for "senior data analyst"
+  ourselves, and counting those results would make every market look senior.
+- We only see demand: JSearch does not show how many candidates exist.
+
+**Area:** if the search was widened, the brief names the area searched and says how many postings are
+really in the requested city. JSearch also returns remote jobs (location "Anywhere") for a city search,
+so the brief gives their number too.
+
+## The web page
+
+Streamlit runs `app.py` again from the top after every click, so normal variables are lost. The
+`ScoutRun` object is kept in `st.session_state`. It holds the graph, its checkpointer and the
+`thread_id`, so pressing **Continue** resumes the same paused run. A new request creates a new
+`ScoutRun`.
 
 ## The LLM: switching, retries and fallback
 
 `LLM_PROVIDER` picks which model goes first. Structured answers use `method="json_schema"` because
 the Claude default forces a tool call, which Claude Sonnet 5.5 does not allow.
+
+No temperature is set: Claude Sonnet 5.5 rejects any custom value, and Gemini 3.5 Flash-Lite ignores it.
+That is why repeatability comes from Python.
 
 `ScoutLLM` tries a model 3 times with longer waits (this also covers unusable answers). Then it
 switches to the other provider for the rest of the run and notes it. A used-up *daily* quota is not
@@ -214,4 +241,6 @@ still finishes with Python's own sentences.
 7. How do you know the LLM did not invent a salary, a skill or a number?
 8. Why is "Business Analyst" not counted as "Data Analyst"?
 9. How did you test 250 postings if the API cannot return them?
-10. Why can the same request give a different number of postings? (The model chooses the searches.)
+10. Why can two runs of the same request still differ a little?
+11. Why does the web page keep `ScoutRun` in `st.session_state`?
+12. Why is the senior share not counted on every posting?

@@ -25,8 +25,23 @@ or both. With both keys, the second provider is the fallback when the first one 
 .venv\Scripts\python.exe -m scout "Engineer, Texas"
 ```
 
-The brief is printed and saved to `output/`. Add `--offline` to use only saved searches and spend no
+Or use the web page, which shows the questions as a form and lets you download the JSON:
+
+```
+.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+The command line prints the brief and saves it to `output/`. Add `--offline` to use only saved searches and spend no
 JSearch credits. A live run spends at most 12 credits; the free plan has 200 per month.
+
+## Sample runs
+
+Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers.
+
+| Request | Pause? | Result |
+|---|---|---|
+| "Data Analyst, Bangalore" | No | 27 postings, pay stated by 1, Competitive |
+| "Engineer, Texas" | Yes, 2 questions (answers: software engineer; Austin, Texas) | 18 postings, pay stated by 7, Hard to fill |
 
 ## Test
 
@@ -42,6 +57,9 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
   Python checks that both are in the posting before counting them. Wording that contains a number
   not found in the facts is replaced.
 - **Traceable.** The JSON lists every posting behind the numbers, with its link, skills and pay quote.
+- **Repeatable searches.** Python fixes the job titles, their order, the location and the dates. The
+  model issues the tool calls and decides how many searches to make and how many pages to read. The
+  run notes list every search.
 - **JSearch instead of Adzuna.** Adzuna's free access was too small for this project. Only stated pay
   is used, never JSearch's salary estimates.
 
@@ -55,14 +73,20 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 
 ## Known limitations
 
-- **A sample, not the whole market.** Searches return the first 10 to 20 results. Which searches run
-  is the model's choice, so two runs of the same request can analyse different postings.
+- **A sample, not the whole market.** Searches return the first 10 to 20 results each.
+- **Runs are similar, not identical.** Temperature 0 is not available: Claude Sonnet 5.5 rejects it and
+  Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little.
 - **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The
   brief then says there is not enough data instead of guessing.
 - **More than 200 postings is tested with made-up data.** A run is capped at 12 credits
   (about 120 postings) to protect the free plan's 200 per month, so batching (40 postings per LLM
   call, then merge) is proven with 250 synthetic postings, not with a real run.
-- **The outlook sees demand only.** JSearch does not show how many candidates are available.
+- **The outlook sees demand only.** JSearch does not show how many candidates are available. Its limits
+  (in `scout/config.py`) are our judgement, not an industry standard.
+- **A widened search mixes places.** With too few postings the agent searches the whole state once. The
+  brief then names the area searched and how many postings are in the requested city.
+- **A city search also returns remote jobs.** They count as relevant, and the brief says how many there
+  are (6 of 18 in the Austin sample).
 - **Relevance is strict.** A posting counts only if its title contains the role's words, so some
   equivalent titles are missed.
 - **Exchange rates are fixed** in `scout/config.py` (11 December 2026).
