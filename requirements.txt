@@ -12,5 +12,8 @@ httpx==0.29.0
 tenacity==9.1.4
 python-dotenv==1.2.4
 
+# Web page
+streamlit==1.68.0
+
 # Tests
 pytest==9.2.0

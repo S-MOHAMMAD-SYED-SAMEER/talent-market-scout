@@ -19,13 +19,20 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch):
-    """Any real connection attempt fails the test."""
+    """Any connection to another computer fails the test. Windows' asyncio, used by
+    Streamlit, connects to this same computer, so local addresses stay allowed."""
+    real_connect = socket.socket.connect
 
-    def refuse(*args, **kwargs):
+    def connect(self, address):
+        if address[0] not in ("127.0.0.1", "::1"):
+            raise AssertionError(f"a test tried to use the network: {address[0]}")
+        return real_connect(self, address)
+
+    def refuse_lookup(*args, **kwargs):
         raise AssertionError("a test tried to use the network")
 
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse_lookup)
 
 
 def load_fixture(name: str) -> dict:

@@ -22,6 +22,7 @@ class ScoutRun:
         self.client = client
         self.graph = build_graph(llm, client)
         self.thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
+        self.pauses = 0  # how many times this run has stopped to ask questions
 
     def start(self, request: str, on_step: Callable[[str], None]) -> list[str]:
         """Run until the end or the pause. Returns the questions, or [] when finished."""
@@ -34,6 +35,7 @@ class ScoutRun:
     def _run(self, graph_input, on_step: Callable[[str], None]) -> list[str]:
         for update in self.graph.stream(graph_input, self.thread, stream_mode="updates"):
             if "__interrupt__" in update:
+                self.pauses += 1
                 return update["__interrupt__"][0].value["questions"]
             for node_name in update:
                 on_step(node_name)
