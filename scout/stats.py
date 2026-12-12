@@ -81,7 +81,7 @@ def confidence(evidence_count: int) -> str:
 def hiring_outlook(numbers: dict) -> tuple[str, str]:
     """(rating, one-line reason). Counts three signs that hiring is hard."""
     count = numbers["postings"]
-    if count < config.MEDIUM_CONFIDENCE:
+    if count < config.MIN_POSTINGS:  # thin data can never show "many employers"
         return "Competitive", f"Neutral default: {count} relevant postings are too few to judge the market."
     signs = [
         numbers["employers"] >= config.MANY_EMPLOYERS,

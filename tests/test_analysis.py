@@ -183,7 +183,8 @@ def test_confidence_thresholds(count, tag):
         (40, 5, 10, 10, "Favourable"),
         (40, 30, 80, 10, "Competitive"),
         (40, 30, 80, 60, "Hard to fill"),
-        (9, 9, 100, 100, "Competitive"),  # too few to judge
+        (15, 15, 80, 60, "Hard to fill"),
+        (14, 5, 10, 10, "Competitive"),  # thin data: neutral, never "Favourable"
     ],
 )
 def test_hiring_outlook(postings, employers, recent, senior, rating):

@@ -190,7 +190,7 @@ to 29, Low is under 10.
 
 **Hiring outlook** counts three signs that hiring is hard: 15 or more employers, at least half of the
 dated postings from the last 14 days, and at least half of the titles senior. None or one sign is
-Favourable, two is Competitive, three is Hard to fill. With under 10 postings it says Competitive as
+Favourable, two is Competitive, three is Hard to fill. With under 15 postings it says Competitive as
 a neutral default and explains why. We only see demand: JSearch does not show how many candidates exist.
 
 ## The LLM: switching, retries and fallback

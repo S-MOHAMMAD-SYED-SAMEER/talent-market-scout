@@ -134,7 +134,9 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
     job_title = wording.job_title if wording else ""
     planned = [title.lower() for title in state["search_plan"]["title_variants"]]
     if job_title.lower() not in planned or seniority_level(job_title) != seniority_level(state["seniority"]):
-        job_title = f"{state['seniority']} {state['role']}".strip().title()
+        job_title = f"{state['seniority']} {state['role']}".strip()
+    if job_title.islower():
+        job_title = job_title.title()
     rating, reason = stats.hiring_outlook(analysis["demand"])
     errors = state.get("errors", []) + llm.problems + problems
     brief = MarketBrief(
