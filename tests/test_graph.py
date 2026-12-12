@@ -112,6 +112,16 @@ def test_broaden_stops_after_two_retries_and_says_so(make_client):
     assert any("Thin data: only 3" in note for note in result["assumptions"])
 
 
+def test_broadened_location_is_really_searched(make_client):
+    """The plan beats the model's own location, and the area is widened only once."""
+    client, server = make_client(fake_jobs("Software Engineer", 3))
+    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+
+    places = [request.url.params["query"].split(" jobs in ")[1] for request in server.requests]
+    assert places == ["Austin, Texas", "Texas", "Texas"]
+    assert any("widened from 'Austin, Texas' to 'Texas'" in note for note in result["assumptions"])
+
+
 # ---------- Limits and failures ----------
 
 

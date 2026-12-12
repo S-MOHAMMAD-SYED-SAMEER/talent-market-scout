@@ -97,6 +97,7 @@ class FakeLLM:
         self.searches_per_fetch = searches_per_fetch
         self.num_pages = num_pages
         self.plans = [["software engineer"], ["software developer"], ["backend engineer"]]
+        self.plan_locations = ["Austin, Texas", "Texas", "United States"]
         self.prompts = []
         self.fetch_rounds = 0
 
@@ -112,7 +113,7 @@ class FakeLLM:
         if schema is ClarityCheck:
             return self.clarity.pop(0)
         assert schema is PlannedSearch
-        return PlannedSearch(title_variants=self.plans.pop(0), location="Austin, Texas", date_posted="all")
+        return PlannedSearch(title_variants=self.plans.pop(0), location=self.plan_locations.pop(0), date_posted="all")
 
     def _tool_calls(self, _, prompt):
         self.fetch_rounds += 1

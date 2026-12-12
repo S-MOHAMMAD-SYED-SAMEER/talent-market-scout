@@ -31,7 +31,8 @@ Seniority: {seniority}
 Work mode: {work_mode}
 
 Give the titles employers really advertise for this same role. The first title must be the role \
-itself. Leave out titles for different jobs. Keep the location exactly as written above.
+itself. Leave out titles for different jobs: for "data analyst", "business analyst" is a \
+different job. Keep the location exactly as written above.
 """
 
 BROADEN = """A job-postings search found only {found} relevant postings; we want {target}.
@@ -42,8 +43,9 @@ Titles already used: {titles}
 Location already used: {location}
 Date filter already used: {date_posted}
 
-Suggest new titles for the same or a very close role, do not repeat the ones already used. \
-You may also widen the location to the surrounding region or state, but stay in the same country.
+Suggest new titles for the same role, do not repeat the ones already used. \
+Leave out different jobs. Also widen the location one step, from a city to its state. If it is \
+already a state or a country, keep it. Never widen a city or state to the whole country.
 """
 
 FETCH = """Collect job postings with the search_jobs tool.
@@ -60,6 +62,6 @@ Searches already done (do not repeat them):
 {done}
 
 Call search_jobs up to {max_searches} times in this one reply, once per title, choosing the most \
-useful titles. Each page has up to 10 postings and costs one credit. Ask for 1 page, or \
-{max_pages} pages when the title is common and we are far from the target.
+useful titles. Each page has up to 10 postings and costs one credit. If no searches are done yet, \
+ask for 1 page per title. In later rounds you may ask for {max_pages} pages.
 """

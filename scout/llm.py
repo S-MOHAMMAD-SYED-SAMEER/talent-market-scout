@@ -29,7 +29,6 @@ def get_llm() -> BaseChatModel:
     return ChatGoogleGenerativeAI(
         model=config.GEMINI_MODEL,
         api_key=os.environ["GOOGLE_API_KEY"],
-        temperature=0,
         timeout=TIMEOUT_SECONDS,
         max_retries=MAX_RETRIES,
     )

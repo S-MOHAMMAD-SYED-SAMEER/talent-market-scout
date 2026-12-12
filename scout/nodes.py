@@ -128,11 +128,14 @@ def fetch(state: ScoutState, llm: BaseChatModel, search_jobs: BaseTool) -> dict:
     )
     reply = llm.bind_tools([search_jobs]).invoke(prompt)
 
-    # The model proposes; Python enforces the limits.
+    # The model chooses the titles, how many searches and how many pages.
+    # Python enforces the limits, and keeps every search inside the plan.
     tool_calls = reply.tool_calls[: config.MAX_SEARCHES_PER_FETCH]
     for call in tool_calls:
         pages = call["args"].get("num_pages") or 1
         call["args"]["num_pages"] = min(max(int(pages), 1), config.MAX_PAGES_PER_SEARCH)
+        for setting in ("location", "country", "date_posted", "remote_only"):
+            call["args"][setting] = plan[setting]
 
     update = {"messages": [AIMessage(content="", tool_calls=tool_calls)]}
     if not tool_calls:
@@ -187,19 +190,27 @@ def broaden(state: ScoutState, llm: BaseChatModel) -> dict:
     )
     new_titles = [t for t in wider.title_variants if t not in plan["title_variants"]]
     retry = state["broaden_retries"] + 1
-    return {
+    # Widen the area only once (city -> state), so the brief stays about the place asked for.
+    location = wider.location if retry == 1 else plan["location"]
+    update = {
         "search_plan": {
             **plan,
             "title_variants": plan["title_variants"] + new_titles,
-            "location": wider.location,
+            "location": location,
             "date_posted": "all",
         },
         "broaden_retries": retry,
         "broaden_log": [
             f"Retry {retry}: had {len(state['postings'])} postings; "
-            f"added titles {new_titles}; searched in '{wider.location}'"
+            f"added titles {new_titles}; location '{location}'"
         ],
     }
+    if location != plan["location"]:
+        update["assumptions"] = [
+            f"Search widened from '{plan['location']}' to '{location}', "
+            f"so some postings may be outside {state['location']}"
+        ]
+    return update
 
 
 # ---------- 3. Analyse and write (simple versions until Phase 2) ----------

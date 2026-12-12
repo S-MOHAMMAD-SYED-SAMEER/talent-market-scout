@@ -52,11 +52,15 @@ def main() -> int:
     thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
 
     print(f"Running with {config.LLM_PROVIDER}{' (offline)' if args.offline else ''}")
-    questions = run_until_pause(graph, {"request_text": args.request}, thread)
-    while questions:
-        answers = ask_user(questions)
-        # Same thread_id + Command(resume=...) continues the paused run.
-        questions = run_until_pause(graph, Command(resume=answers), thread)
+    try:
+        questions = run_until_pause(graph, {"request_text": args.request}, thread)
+        while questions:
+            answers = ask_user(questions)
+            # Same thread_id + Command(resume=...) continues the paused run.
+            questions = run_until_pause(graph, Command(resume=answers), thread)
+    except Exception as error:  # JSearch errors are handled in the graph; this is the LLM
+        print(f"\nThe run stopped: {type(error).__name__}: {str(error)[:300]}")
+        return 1
 
     result = graph.get_state(thread).values
     print("\n" + result["brief_markdown"])

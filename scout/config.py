@@ -12,7 +12,8 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 # --- LLM ---
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
-GEMINI_MODEL = "gemini-3.8-flash"
+# gemini-3.8-flash also works, but its free tier allows only 20 requests per day (Dec 2026).
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-sonnet-5-5"
 
 # --- Human-in-the-loop ---
