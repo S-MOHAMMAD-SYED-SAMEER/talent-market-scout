@@ -3,7 +3,7 @@
   "location": "Austin, Texas",
   "area_searched": "Austin, Texas",
   "date": "2026-12-12",
-  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings (89%) were posted in the last 14 days. Only 7 of 18 postings state their pay, with a median of USD 177,000 a year. The most requested skills are Java (12 postings) and AWS (8 postings).",
+  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings (89%) were posted in the last 14 days. Only 7 of the 18 postings state their pay, with a median of USD 177,000 a year. The most requested skills are Java (12 postings) and AWS (9 postings).",
   "insights": [
     {
       "topic": "demand",
@@ -25,7 +25,7 @@
     },
     {
       "topic": "demand",
-      "text": "Only two employers had more than one posting: Turing (2) and Charles Schwab (2).",
+      "text": "Only two employers have more than one posting: Turing (2) and Charles Schwab (2).",
       "confidence": "Low",
       "evidence_count": 4
     },
@@ -37,15 +37,15 @@
     },
     {
       "topic": "compensation",
-      "text": "Based on 7 postings, the median stated pay is USD 177,000 a year, and the middle 50% is USD 160,775 to USD 205,682.",
+      "text": "Among the 7 postings that state pay, the median is USD 177,000 a year, and the middle 50% is USD 160,775 to USD 205,682.",
       "confidence": "Low",
       "evidence_count": 7
     },
     {
       "topic": "skills",
-      "text": "The most requested skills across the 18 postings are Java (12), AWS (8), React (7), CI/CD (6) and Kubernetes (6).",
+      "text": "The most requested skills across the 18 postings are Java (12), AWS (9), CI/CD (9), Azure (8) and React (7).",
       "confidence": "Medium",
-      "evidence_count": 16
+      "evidence_count": 17
     }
   ],
   "recommendations": {
@@ -54,9 +54,9 @@
     "top_skills": [
       "Java",
       "AWS",
-      "React",
       "CI/CD",
-      "Kubernetes"
+      "Azure",
+      "React"
     ]
   },
   "hiring_outlook": {
@@ -110,6 +110,9 @@
       "p25": 160775,
       "p75": 205682
     },
+    "pay_outliers": [
+      "\"$300/hr\" is USD 624,000 a year, more than 3 times the median (USD 177,000). It is kept in the data; using the median and the middle 50% limits its effect"
+    ],
     "skills": [
       {
         "skill": "Java",
@@ -117,6 +120,14 @@
       },
       {
         "skill": "AWS",
+        "postings": 9
+      },
+      {
+        "skill": "CI/CD",
+        "postings": 9
+      },
+      {
+        "skill": "Azure",
         "postings": 8
       },
       {
@@ -124,7 +135,7 @@
         "postings": 7
       },
       {
-        "skill": "CI/CD",
+        "skill": "Docker",
         "postings": 6
       },
       {
@@ -132,11 +143,15 @@
         "postings": 6
       },
       {
-        "skill": "Azure",
+        "skill": "REST API",
+        "postings": 6
+      },
+      {
+        "skill": "GCP",
         "postings": 5
       },
       {
-        "skill": "Docker",
+        "skill": "Git",
         "postings": 5
       },
       {
@@ -144,7 +159,7 @@
         "postings": 5
       },
       {
-        "skill": "REST API",
+        "skill": "SQL",
         "postings": 5
       },
       {
@@ -152,28 +167,16 @@
         "postings": 4
       },
       {
+        "skill": "GitHub Copilot",
+        "postings": 4
+      },
+      {
         "skill": "Go",
-        "postings": 4
-      },
-      {
-        "skill": "JavaScript",
-        "postings": 4
-      },
-      {
-        "skill": "Microservices",
-        "postings": 4
-      },
-      {
-        "skill": "PostgreSQL",
-        "postings": 4
-      },
-      {
-        "skill": "Spring Boot",
         "postings": 4
       }
     ],
     "postings_read_for_skills": 18,
-    "postings_with_top_skills": 16,
+    "postings_with_top_skills": 17,
     "pay_quotes_rejected": {
       "labelled as an estimate": 1
     }
@@ -182,19 +185,23 @@
     "request": "Engineer, Texas",
     "questions_and_answers": [
       {
-        "question": "What type of engineer are you hiring (e.g., software, civil, mechanical, electrical)?",
+        "question": "What type of engineer are you looking for (e.g., software, civil, mechanical, electrical)?",
         "answer": "Software engineer"
       },
       {
-        "question": "Do you want to search the whole state of Texas, or a specific city or area (e.g., Austin, Houston, Dallas)?",
+        "question": "Do you want to search the whole state of Texas or a specific city or area (e.g., Austin, Houston, Dallas)?",
         "answer": "Austin, Texas"
       }
     ],
+    "plan_decision": null,
     "postings_analysed": 18,
     "postings_excluded": {},
     "pay_quotes_rejected": {
       "labelled as an estimate": 1
     },
+    "pay_outliers": [
+      "\"$300/hr\" is USD 624,000 a year, more than 3 times the median (USD 177,000). It is kept in the data; using the median and the middle 50% limits its effect"
+    ],
     "searches": [
       {
         "query": "software engineer jobs in Austin, Texas",
@@ -261,15 +268,28 @@
         "ASP.NET Core",
         "SQL Server",
         "T-SQL",
+        "SQL",
         "Entity Framework",
         "REST APIs",
+        "Stored Procedures",
+        "Query Optimization",
+        "Performance Tuning",
         "Git",
         "Visual Studio",
+        "Visual Studio Code",
         "CI/CD",
+        "DevOps",
+        "Agile",
+        "Scrum",
+        "Kanban",
         "Azure",
         "AWS",
         "Microservices",
-        "Unit Testing"
+        "Unit Testing",
+        "Integration Testing",
+        "Execution-plan analysis",
+        "Data modeling",
+        "Infrastructure as code"
       ],
       "pay_quote": "$110,000–$120,000 annually",
       "pay_source": "text",
@@ -332,17 +352,32 @@
         "REST APIs",
         "Microservices",
         "Kafka",
+        "Distributed systems",
+        "Object-Oriented Programming",
         "SQL",
         "Git",
+        "Unit testing",
         "GitHub Copilot",
         "Claude Code",
         "Cursor",
         "ChatGPT",
         "Gemini",
+        "Generative AI",
+        "LLMs",
+        "Prompt engineering",
+        "RAG",
+        "Embeddings",
+        "Vector databases",
+        "LLM APIs",
+        "LangChain",
+        "LangGraph",
+        "MCP",
         "AWS",
         "Azure",
+        "Google Cloud Platform",
         "Docker",
-        "Kubernetes"
+        "Kubernetes",
+        "Jenkins"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -360,11 +395,13 @@
         "GitHub Actions",
         "Argo Workflows",
         "Buildkite",
-        "Kubernetes",
-        "OCI",
         "DORA",
         "SPACE",
-        "RAG"
+        "OCI",
+        "Kubernetes",
+        "RAG",
+        "LLM-based automation",
+        "context engineering"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -381,8 +418,8 @@
         "retrieval-augmented generation",
         "embeddings",
         "vector search",
-        "domain-driven design",
         "prompt/context engineering",
+        "domain-driven design",
         "NoSQL",
         "graph databases"
       ],
@@ -402,7 +439,7 @@
         "Azure",
         "React",
         "Elasticsearch",
-        "APIs"
+        "API"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -449,7 +486,24 @@
         "Microsoft Fabric",
         "REST APIs",
         "RabbitMQ",
-        "Azure Service Bus"
+        "Azure Service Bus",
+        "JSON",
+        "XML",
+        "webhooks",
+        "Microsoft Azure",
+        "Azure Kubernetes Service (AKS)",
+        "Docker",
+        "CI/CD pipelines",
+        "Grafana",
+        "Azure DevOps",
+        "Git",
+        "OAuth",
+        "OpenID Connect",
+        "Microsoft Azure Developer Associate (AZ-204)",
+        "Azure Fundamentals (AZ-900)",
+        "GitHub Copilot",
+        "Claude Code",
+        "Cursor"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -464,7 +518,7 @@
       "skills": [
         "Java",
         "Spring Boot",
-        "Microservices",
+        "Microservices Architecture",
         "Angular",
         "React",
         "TypeScript",
@@ -473,9 +527,9 @@
         "PostgreSQL",
         "Snowflake",
         "GitHub",
-        "CI/CD",
-        "JIRA",
-        "GitHub Copilot"
+        "CI/CD pipelines",
+        "GitHub Copilot",
+        "JIRA"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -502,7 +556,13 @@
         "Grafana",
         "ELK",
         "Jenkins",
-        "GitHub Actions"
+        "GitHub Actions",
+        "Azure",
+        "AWS",
+        "Google Cloud Platform",
+        "Kotlin",
+        "Swift",
+        "Xcode"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -555,12 +615,17 @@
         "ASP.NET Core",
         "EF Core",
         "SQL",
+        "stored procedures",
         "Azure SQL",
         "Azure DevOps",
         "Git",
         "Docker",
         "Azure",
-        "microservices"
+        "microservices",
+        "functional programming",
+        "infrastructure as code",
+        ".NET",
+        "CI/CD"
       ],
       "pay_quote": "$125,000 -$180,000 annual salary",
       "pay_source": "text",
@@ -585,10 +650,14 @@
         "S3",
         "Lambdas",
         "CloudWatch",
-        "OpenAPI/Swagger",
+        "OpenAPI",
+        "Swagger",
         "Avro",
         "Gherkin",
-        "gRPC"
+        "REST",
+        "gRPC",
+        "CI/CD",
+        "LLMs"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -612,10 +681,12 @@
         "PostgreSQL",
         "GitHub Copilot",
         "Claude Code",
+        "Test-Driven Development (TDD)",
         "Kafka",
         "RabbitMQ",
         "Jira",
-        "Confluence"
+        "Confluence",
+        "prompt engineering"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -632,8 +703,11 @@
         "Spring",
         "JavaScript",
         "Web Services (REST/RPC)",
+        "Test Driven Development",
         "Terraform",
         "AWS",
+        "Azure",
+        "GCP",
         "Java",
         "Go",
         "Python",
@@ -642,7 +716,19 @@
         "MySQL",
         "MSSQL",
         "Aurora",
-        "Kubernetes"
+        "Kubernetes",
+        "Apache Tomcat",
+        "UNIX",
+        "Windows",
+        "Linux",
+        "Maven",
+        "Gradle",
+        "Jenkins",
+        "BitBucket",
+        "Git",
+        "SQL",
+        "JPA",
+        "NoSQL"
       ],
       "pay_quote": null,
       "pay_source": null,

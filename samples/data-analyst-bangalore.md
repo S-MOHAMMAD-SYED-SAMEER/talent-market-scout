@@ -2,15 +2,15 @@
 *2026-12-12, based on 27 relevant job postings in Bangalore*
 
 ## Summary
-The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is limited. The most requested skills are SQL (19 postings) and Python (16 postings).
+The search found 27 relevant Data Analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is very limited. The two most requested skills are SQL (18) and Python (16).
 
 ## Insights
 - **[Medium]** The search found 27 relevant postings from 26 employers in Bangalore. *(evidence: 27)*
 - **[Medium]** 12 of 17 dated postings (71%) were posted in the last 14 days. *(evidence: 17)*
-- **[Low]** Among the employers, only YuvaIntern has more than one posting (2). *(evidence: 2)*
-- **[Medium]** Just 1 of 27 postings (4%) state their pay. *(evidence: 27)*
+- **[Low]** Only one employer had more than one posting: YuvaIntern (2). *(evidence: 2)*
+- **[Medium]** 1 of 27 postings (4%) state their pay. *(evidence: 27)*
 - **[Low]** The only stated pay is INR 870,000 a year. *(evidence: 1)*
-- **[Medium]** The most requested skills across the 27 postings are SQL (19), Python (16), Power BI (15), Excel (10) and Tableau (8). *(evidence: 25)*
+- **[Medium]** The most requested skills across the 27 postings are SQL (18), Python (16), Power BI (15), Excel (11) and Tableau (8). *(evidence: 25)*
 
 ## Recommendations
 - **Job title:** Data Analyst
@@ -24,9 +24,9 @@ The search found 27 relevant data analyst postings from 26 employers in Bangalor
 - **Request:** Data Analyst, Bangalore
 - **Questions asked:** none, the request was clear
 - **Postings analysed:** 27 (links are in the JSON file)
-- **Search:** data analyst jobs in Bangalore (in, 1 page): 10 postings
-- **Search:** senior data analyst jobs in Bangalore (in, 1 page): 10 postings
-- **Search:** junior data analyst jobs in Bangalore (in, 1 page): 10 postings
+- **Search:** Data Analyst jobs in Bangalore (in, 1 page): 10 postings
+- **Search:** Senior Data Analyst jobs in Bangalore (in, 1 page): 10 postings
+- **Search:** Junior Data Analyst jobs in Bangalore (in, 1 page): 10 postings
 - **Excluded:** 3 (different job title)
 - **Assumption:** Salaries are shown in INR, based on the country
 - **Assumption:** The postings are a sample: each search returns the first 10 to 20 results, not every open job

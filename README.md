@@ -84,7 +84,8 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 
 - **A sample, not the whole market.** Searches return the first 10 to 20 results each.
 - **Runs are similar, not identical.** Temperature 0 is not available: Claude Sonnet 5.5 rejects it and
-  Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little.
+  Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little, and
+  more if the fallback model takes over in the middle of a run.
 - **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The
   brief then says there is not enough data instead of guessing.
 - **More than 200 postings is tested with made-up data.** A run is capped at 12 credits
