@@ -95,6 +95,7 @@ def merge(state: ScoutState) -> dict:
         "analysis": {
             "area_searched": state["search_plan"]["location"],
             "postings_in_location": sum(is_in_place(posting, state["location"]) for posting in postings),
+            "postings_anywhere": sum(posting["location"].strip().lower() == "anywhere" for posting in postings),
             "demand": stats.demand(postings, found_by_general_searches(state), date.today()),
             "compensation": stats.compensation(salaries, len(postings), currency),
             "skills": [{"skill": skill, "postings": count} for skill, count in ranked_skills[:15]],

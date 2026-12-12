@@ -3,11 +3,17 @@
   "location": "Austin, Texas",
   "area_searched": "Austin, Texas",
   "date": "2026-12-12",
-  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings were posted in the last 14 days. Only 7 of 18 postings state their pay, with a median of USD 177,000 a year. The two most requested skills are Java (12) and AWS (8).",
+  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings (89%) were posted in the last 14 days. Only 7 of 18 postings state their pay, with a median of USD 177,000 a year. The most requested skills are Java (12 postings) and AWS (8 postings).",
   "insights": [
     {
       "topic": "demand",
       "text": "The search found 18 relevant postings from 16 employers in Austin, Texas.",
+      "confidence": "Medium",
+      "evidence_count": 18
+    },
+    {
+      "topic": "demand",
+      "text": "6 of these 18 postings give their location as Anywhere, which usually means remote.",
       "confidence": "Medium",
       "evidence_count": 18
     },
@@ -19,7 +25,7 @@
     },
     {
       "topic": "demand",
-      "text": "Employers with more than one posting are Turing (2) and Charles Schwab (2).",
+      "text": "Only two employers had more than one posting: Turing (2) and Charles Schwab (2).",
       "confidence": "Low",
       "evidence_count": 4
     },
@@ -37,7 +43,7 @@
     },
     {
       "topic": "skills",
-      "text": "The most requested skills across 18 postings are Java (12), AWS (8), React (7), Kubernetes (6) and CI/CD (5).",
+      "text": "The most requested skills across the 18 postings are Java (12), AWS (8), React (7), CI/CD (6) and Kubernetes (6).",
       "confidence": "Medium",
       "evidence_count": 16
     }
@@ -49,8 +55,8 @@
       "Java",
       "AWS",
       "React",
-      "Kubernetes",
-      "CI/CD"
+      "CI/CD",
+      "Kubernetes"
     ]
   },
   "hiring_outlook": {
@@ -61,6 +67,7 @@
   "metrics": {
     "area_searched": "Austin, Texas",
     "postings_in_location": 12,
+    "postings_anywhere": 6,
     "demand": {
       "postings": 18,
       "employers": 16,
@@ -117,11 +124,15 @@
         "postings": 7
       },
       {
+        "skill": "CI/CD",
+        "postings": 6
+      },
+      {
         "skill": "Kubernetes",
         "postings": 6
       },
       {
-        "skill": "CI/CD",
+        "skill": "Azure",
         "postings": 5
       },
       {
@@ -149,20 +160,16 @@
         "postings": 4
       },
       {
+        "skill": "Microservices",
+        "postings": 4
+      },
+      {
         "skill": "PostgreSQL",
         "postings": 4
       },
       {
         "skill": "Spring Boot",
         "postings": 4
-      },
-      {
-        "skill": "TypeScript",
-        "postings": 4
-      },
-      {
-        "skill": "Angular",
-        "postings": 3
       }
     ],
     "postings_read_for_skills": 18,
@@ -175,11 +182,11 @@
     "request": "Engineer, Texas",
     "questions_and_answers": [
       {
-        "question": "What type of engineer are you hiring (e.g. software, civil, mechanical, electrical)?",
+        "question": "What type of engineer are you hiring (e.g., software, civil, mechanical, electrical)?",
         "answer": "Software engineer"
       },
       {
-        "question": "Do you want to search the whole state of Texas, or a specific city such as Houston, Dallas or Austin?",
+        "question": "Do you want to search the whole state of Texas, or a specific city or area (e.g., Austin, Houston, Dallas)?",
         "answer": "Austin, Texas"
       }
     ],
@@ -327,12 +334,15 @@
         "Kafka",
         "SQL",
         "Git",
+        "GitHub Copilot",
+        "Claude Code",
+        "Cursor",
+        "ChatGPT",
+        "Gemini",
+        "AWS",
+        "Azure",
         "Docker",
-        "Kubernetes",
-        "Jenkins",
-        "GitHub Actions",
-        "GitLab CI/CD",
-        "AWS"
+        "Kubernetes"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -352,9 +362,9 @@
         "Buildkite",
         "Kubernetes",
         "OCI",
-        "RAG",
         "DORA",
-        "SPACE"
+        "SPACE",
+        "RAG"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -372,8 +382,9 @@
         "embeddings",
         "vector search",
         "domain-driven design",
+        "prompt/context engineering",
         "NoSQL",
-        "prompt/context engineering"
+        "graph databases"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -453,7 +464,7 @@
       "skills": [
         "Java",
         "Spring Boot",
-        "Microservices Architecture",
+        "Microservices",
         "Angular",
         "React",
         "TypeScript",
@@ -484,14 +495,14 @@
         "Docker",
         "Kubernetes",
         "OpenShift",
+        "CI/CD",
         "Splunk",
         "Dynatrace",
         "Prometheus",
         "Grafana",
         "ELK",
         "Jenkins",
-        "GitHub Actions",
-        "Kotlin"
+        "GitHub Actions"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -544,12 +555,12 @@
         "ASP.NET Core",
         "EF Core",
         "SQL",
-        "stored procedures",
         "Azure SQL",
         "Azure DevOps",
         "Git",
         "Docker",
-        "infrastructure as code"
+        "Azure",
+        "microservices"
       ],
       "pay_quote": "$125,000 -$180,000 annual salary",
       "pay_source": "text",
@@ -576,7 +587,8 @@
         "CloudWatch",
         "OpenAPI/Swagger",
         "Avro",
-        "Gherkin"
+        "Gherkin",
+        "gRPC"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -600,10 +612,10 @@
         "PostgreSQL",
         "GitHub Copilot",
         "Claude Code",
-        "Test-Driven Development (TDD)",
         "Kafka",
         "RabbitMQ",
-        "Jira"
+        "Jira",
+        "Confluence"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -619,6 +631,7 @@
         "Java EE",
         "Spring",
         "JavaScript",
+        "Web Services (REST/RPC)",
         "Terraform",
         "AWS",
         "Java",
@@ -629,8 +642,7 @@
         "MySQL",
         "MSSQL",
         "Aurora",
-        "Kubernetes",
-        "Maven/Gradle/Jenkins"
+        "Kubernetes"
       ],
       "pay_quote": null,
       "pay_source": null,

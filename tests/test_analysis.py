@@ -235,6 +235,16 @@ def test_widened_search_says_how_many_postings_are_local(make_client):
     assert "4 of these 10 postings name Austin, Texas as their location." in result["insights"][1]["text"]
 
 
+def test_brief_says_how_many_postings_are_remote(make_client):
+    jobs = synthetic_jobs(20)["data"]["jobs"]
+    for job in jobs[:5]:
+        job["job_location"] = "Anywhere"
+    client, _ = make_client({"data": {"jobs": jobs}})
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)["brief"]
+
+    assert "5 of these 20 postings give their location as Anywhere" in result["insights"][1]["text"]
+
+
 def test_no_postings_gives_an_honest_brief(make_client):
     client, _ = make_client({"data": {"jobs": []}})
     result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)["brief"]

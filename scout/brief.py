@@ -46,6 +46,9 @@ def build_facts(analysis: dict, location: str) -> list[Fact]:
     if area != location:  # the search was widened, so say how much is really local
         sentence = f"{analysis['postings_in_location']} of these {total} postings name {location} as their location."
         facts.append(Fact("local", "demand", sentence, total))
+    if analysis["postings_anywhere"]:  # the search also returns remote jobs, so do not count them as local
+        sentence = f"{analysis['postings_anywhere']} of these {total} postings give their location as Anywhere (usually remote)."
+        facts.append(Fact("anywhere", "demand", sentence, total))
     if demand["postings_with_date"]:
         dated = demand["postings_with_date"]
         sentence = (

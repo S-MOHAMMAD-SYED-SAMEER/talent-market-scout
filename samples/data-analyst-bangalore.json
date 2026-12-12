@@ -3,7 +3,7 @@
   "location": "Bangalore",
   "area_searched": "Bangalore",
   "date": "2026-12-12",
-  "summary": "The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is very limited. The most requested skills are SQL (19 postings) and Python (16 postings).",
+  "summary": "The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is limited. The most requested skills are SQL (19 postings) and Python (16 postings).",
   "insights": [
     {
       "topic": "demand",
@@ -19,7 +19,7 @@
     },
     {
       "topic": "demand",
-      "text": "Only one employer had more than one posting: YuvaIntern (2).",
+      "text": "Among the employers, only YuvaIntern has more than one posting (2).",
       "confidence": "Low",
       "evidence_count": 2
     },
@@ -61,6 +61,7 @@
   "metrics": {
     "area_searched": "Bangalore",
     "postings_in_location": 27,
+    "postings_anywhere": 0,
     "demand": {
       "postings": 27,
       "employers": 26,
@@ -137,11 +138,7 @@
         "postings": 4
       },
       {
-        "skill": "Azure",
-        "postings": 3
-      },
-      {
-        "skill": "GCP",
+        "skill": "ETL",
         "postings": 3
       },
       {
@@ -149,7 +146,11 @@
         "postings": 3
       },
       {
-        "skill": "AWS",
+        "skill": "Azure",
+        "postings": 2
+      },
+      {
+        "skill": "CI/CD",
         "postings": 2
       },
       {
@@ -157,11 +158,11 @@
         "postings": 2
       },
       {
-        "skill": "data warehousing",
+        "skill": "GCP",
         "postings": 2
       },
       {
-        "skill": "ETL",
+        "skill": "Power Query",
         "postings": 2
       }
     ],
@@ -230,8 +231,8 @@
         "Google Cloud Platform",
         "Google Analytics",
         "Adobe Analytics",
-        "SAP",
         "ETL/ELT",
+        "data modeling",
         "dimensional modeling"
       ],
       "pay_quote": null,
@@ -268,8 +269,8 @@
         "SQL",
         "Azure Data Lake",
         "Databricks",
-        "Azure",
         "Spark SQL",
+        "Microsoft Azure",
         "Azure Data Lake Storage",
         "Python",
         "data profiling",
@@ -311,10 +312,10 @@
         "Tableau",
         "Snowflake",
         "Databricks",
-        "Azure",
-        "AWS",
-        "GCP",
-        "Git"
+        "Git",
+        "CI/CD",
+        "Collibra",
+        "Alation"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -335,8 +336,7 @@
         "Dataproc",
         "SAP",
         "Nielsen",
-        "Data Warehouse",
-        "SQL Database"
+        "Data Warehouse"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -422,7 +422,6 @@
       "url": "https://in.linkedin.com/jobs/view/senior-data-analyst-ingredients-6-months-fixed-contract-at-euromonitor-international-4498055848",
       "skills": [
         "Excel",
-        "pivot tables",
         "Power BI",
         "Tableau",
         "Python",
@@ -442,14 +441,15 @@
       "url": "https://in.linkedin.com/jobs/view/senior-lead-data-analyst-at-mphasis-4495574679",
       "skills": [
         "Mulesoft",
-        "REST/JSON API",
+        "REST/JSON",
         "SOAP/WSDL",
         "XSL/XSLT",
         "SAML",
         "OAUTH",
-        "swagger",
+        "CI/CD",
         "DevOps",
-        "CI/CD"
+        "swagger",
+        "microservices"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -480,6 +480,8 @@
         "SQL Server",
         "Meridium APM",
         "Meridium Designer",
+        "Pestra",
+        "Credo",
         "Power BI",
         "SSRS",
         "Spotfire",
@@ -487,9 +489,7 @@
         "Java",
         "IBM ODM",
         "SAP PM",
-        "Pestra",
-        "Credo",
-        "Microsoft Office Suite",
+        "ETL",
         "Microsoft Certified: Power BI Data Analyst Associate"
       ],
       "pay_quote": null,
@@ -564,13 +564,11 @@
       "skills": [
         "SQL",
         "ETL",
-        "data profiling",
-        "data mapping",
-        "data validation",
-        "data warehousing",
-        "metadata management",
-        "data governance",
-        "BI reporting"
+        "Data Profiling",
+        "Data mapping",
+        "Data Governance",
+        "Metadata management",
+        "Data validation"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -622,7 +620,7 @@
       "posted_at": null,
       "url": "https://yuvaintern.com/internship/junior-data-analyst-advanced-excel-intern-internship-in-bangalore",
       "skills": [
-        "Advanced Excel"
+        "Excel"
       ],
       "pay_quote": null,
       "pay_source": null,

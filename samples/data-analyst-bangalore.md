@@ -2,12 +2,12 @@
 *2026-12-12, based on 27 relevant job postings in Bangalore*
 
 ## Summary
-The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is very limited. The most requested skills are SQL (19 postings) and Python (16 postings).
+The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is limited. The most requested skills are SQL (19 postings) and Python (16 postings).
 
 ## Insights
 - **[Medium]** The search found 27 relevant postings from 26 employers in Bangalore. *(evidence: 27)*
 - **[Medium]** 12 of 17 dated postings (71%) were posted in the last 14 days. *(evidence: 17)*
-- **[Low]** Only one employer had more than one posting: YuvaIntern (2). *(evidence: 2)*
+- **[Low]** Among the employers, only YuvaIntern has more than one posting (2). *(evidence: 2)*
 - **[Medium]** Just 1 of 27 postings (4%) state their pay. *(evidence: 27)*
 - **[Low]** The only stated pay is INR 870,000 a year. *(evidence: 1)*
 - **[Medium]** The most requested skills across the 27 postings are SQL (19), Python (16), Power BI (15), Excel (10) and Tableau (8). *(evidence: 25)*
