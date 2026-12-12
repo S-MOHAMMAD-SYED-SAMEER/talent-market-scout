@@ -9,7 +9,7 @@ A LangGraph `StateGraph` with a typed state. Each node does one job and returns 
 
 `intake → check_clarity → plan_search → fetch → search_tool → dedupe_and_count → analyse_batches → merge → write_brief → render`
 
-Two conditional edges make the decisions. An unclear request goes to `clarify`. Fewer than 15 relevant postings goes to
+Conditional edges make the decisions. An unclear request goes to `clarify`. Fewer than 15 relevant postings goes to
 `broaden`, at most twice. The LLM judges clarity, plans job titles, issues the search calls, and points at skills and
 pay text. Python checks that each skill and pay quote is really in the posting, then calculates everything. The JSON
 brief links every posting behind the numbers.
@@ -25,6 +25,7 @@ brief links every posting behind the numbers.
 calls `interrupt()`, and the checkpointer keeps the state under a `thread_id`. `Command(resume=answers)` continues the same
 run. LangGraph runs a paused node again from its first line, so the LLM check sits in a separate node and is not
 repeated. After two vague rounds the agent continues with its best guess and records it as an assumption.
+An optional second pause lets the user edit the search plan before any API credit is spent.
 
 ## Failure modes
 

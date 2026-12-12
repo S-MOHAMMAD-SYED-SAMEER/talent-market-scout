@@ -3,8 +3,8 @@
 import pytest
 from langgraph.types import Command
 
-from scout.graph import build_graph, route_after_clarity, route_after_count
-from scout.nodes import next_titles
+from scout.graph import build_graph, route_after_clarity, route_after_count, route_after_plan
+from scout.nodes import apply_edits, next_titles
 from tests.conftest import clear_check, fake_jobs, fake_llm, unclear_check
 
 THREAD = {"configurable": {"thread_id": "test-run"}}
@@ -87,6 +87,72 @@ def test_clear_verdict_without_a_location_still_pauses(make_client):
     client, _ = make_client(fake_jobs("Software Engineer", 20))
     result = build_graph(fake_llm([clear_check(location="")]), client).invoke(REQUEST, THREAD)
     assert len(result["__interrupt__"][0].value["questions"]) == 1
+
+
+# ---------- The second pause: review the plan ----------
+
+
+REVIEW = {**REQUEST, "wants_plan_review": True}
+
+
+def test_route_after_plan():
+    assert route_after_plan({"wants_plan_review": True}) == "review_plan"
+    assert route_after_plan({"wants_plan_review": False}) == "fetch"
+
+
+def test_plan_is_shown_before_any_credit_is_spent(make_client):
+    client, server = make_client(fake_jobs("Software Engineer", 20))
+    graph = build_graph(fake_llm([clear_check()]), client)
+
+    plan = graph.invoke(REVIEW, THREAD)["__interrupt__"][0].value["plan"]
+    assert plan["title_variants"] == ["software engineer"]
+    assert server.requests == []
+
+    result = graph.invoke(Command(resume=plan), THREAD)
+    assert result["brief"]["run_notes"]["plan_decision"] == "Approved without changes"
+    assert len(server.requests) == 1
+
+
+def test_edited_plan_is_searched_and_described(make_client):
+    client, server = make_client(fake_jobs("Data Engineer", 20))
+    graph = build_graph(fake_llm([clear_check()], searches_per_fetch=2), client)
+    graph.invoke(REVIEW, THREAD)
+    edits = {"title_variants": ["data engineer", "etl developer"], "location": "Dallas", "date_posted": "week"}
+    result = graph.invoke(Command(resume=edits), THREAD)
+
+    assert sorted(request.url.params["query"] for request in server.requests) == [
+        "data engineer jobs in Dallas", "etl developer jobs in Dallas",
+    ]  # fmt: skip
+    assert {request.url.params["date_posted"] for request in server.requests} == {"week"}
+    brief = result["brief"]
+    assert (brief["role"], brief["location"], brief["area_searched"]) == ("data engineer", "Dallas", "Dallas")
+    assert "Edited by the user (titles: data engineer, etl developer; location: Dallas; dates: week)" in result["brief_markdown"]
+
+
+def test_both_pauses_work_in_one_run(make_client):
+    client, _ = make_client(fake_jobs("Software Engineer", 20))
+    graph = build_graph(fake_llm([unclear_check(), clear_check()]), client)
+
+    assert "questions" in graph.invoke(REVIEW, THREAD)["__interrupt__"][0].value
+    second = graph.invoke(Command(resume=["Software", "Austin"]), THREAD)
+    result = graph.invoke(Command(resume=second["__interrupt__"][0].value["plan"]), THREAD)
+    assert result["answers_given"] == ["Software", "Austin"]
+    assert result["brief_markdown"]
+
+
+def test_broadening_keeps_the_titles_the_user_chose(make_client):
+    """A title for another job is fine if the user typed it, and broadening must not drop it."""
+    client, _ = make_client(fake_jobs("Software Engineer", 3))
+    graph = build_graph(fake_llm([clear_check()]), client)
+    graph.invoke(REVIEW, THREAD)
+    result = graph.invoke(Command(resume={"title_variants": ["software engineer", "data analyst"]}), THREAD)
+    assert result["search_plan"]["title_variants"][:2] == ["software engineer", "data analyst"]
+
+
+def test_empty_or_unknown_edits_keep_the_plan():
+    plan = {"title_variants": ["a"], "location": "Pune", "country": "in", "date_posted": "all"}
+    assert apply_edits(plan, {"title_variants": [" ", ""], "location": " ", "date_posted": "yesterday"}) == plan
+    assert apply_edits(plan, {"title_variants": [" b ", "B", "c"]})["title_variants"] == ["b", "c"]
 
 
 # ---------- The broaden loop ----------

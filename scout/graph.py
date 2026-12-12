@@ -22,6 +22,11 @@ def route_after_clarity(state: ScoutState) -> Literal["clarify", "plan_search"]:
     return "clarify"
 
 
+def route_after_plan(state: ScoutState) -> Literal["review_plan", "fetch"]:
+    """Optional stop: does the user want to check the plan before we spend credits?"""
+    return "review_plan" if state["wants_plan_review"] else "fetch"
+
+
 def route_after_count(state: ScoutState) -> Literal["analyse_batches", "broaden"]:
     """Decision 2: enough postings, or nothing more we are allowed to try?"""
     enough = len(state["postings"]) >= config.MIN_POSTINGS
@@ -41,6 +46,7 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_node("check_clarity", partial(nodes.check_clarity, llm=llm))
     graph.add_node("clarify", nodes.clarify)
     graph.add_node("plan_search", partial(nodes.plan_search, llm=llm))
+    graph.add_node("review_plan", nodes.review_plan)
     graph.add_node("fetch", partial(nodes.fetch, llm=llm, search_jobs=search_jobs))
     graph.add_node("search_tool", ToolNode([search_jobs], handle_tool_errors=True))
     graph.add_node("dedupe_and_count", partial(nodes.dedupe_and_count, client=client))
@@ -54,7 +60,8 @@ def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     graph.add_edge("intake", "check_clarity")
     graph.add_conditional_edges("check_clarity", route_after_clarity)
     graph.add_edge("clarify", "check_clarity")
-    graph.add_edge("plan_search", "fetch")
+    graph.add_conditional_edges("plan_search", route_after_plan)
+    graph.add_edge("review_plan", "fetch")
     graph.add_edge("fetch", "search_tool")
     graph.add_edge("search_tool", "dedupe_and_count")
     graph.add_conditional_edges("dedupe_and_count", route_after_count)

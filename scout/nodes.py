@@ -3,6 +3,8 @@
 Each node does one job and returns only the state fields it changed.
 """
 
+from typing import get_args
+
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.types import interrupt
@@ -11,7 +13,7 @@ from scout import config, prompts, relevance, stats
 from scout.jsearch import JSearchClient
 from scout.llm import LLMUnavailable, ScoutLLM
 from scout.pay import CURRENCY_BY_COUNTRY
-from scout.schemas import ClarityCheck, PlannedSearch
+from scout.schemas import ClarityCheck, DatePosted, PlannedSearch
 from scout.state import ScoutState, SearchPlan
 
 # ---------- 1. Understand the request ----------
@@ -21,6 +23,7 @@ def intake(state: ScoutState) -> dict:
     """Clean the request and set the counters to zero."""
     return {
         "request_text": state["request_text"].strip(),
+        "wants_plan_review": state.get("wants_plan_review", False),
         "clarify_rounds": 0,
         "broaden_retries": 0,
         "credits_used": 0,
@@ -102,6 +105,47 @@ def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
         update["currency"] = currency
         update["assumptions"] = [f"Salaries are shown in {currency}, based on the country{wanted}"]
     return update
+
+
+def review_plan(state: ScoutState) -> dict:
+    """Second pause: show the plan, and continue with the version the user approves."""
+    plan = state["search_plan"]
+    approved = apply_edits(plan, interrupt({"plan": plan}))
+    if approved == plan:
+        return {"plan_decision": "Approved without changes"}
+
+    update = {"search_plan": approved, "plan_decision": describe_edits(plan, approved)}
+    if approved["location"] != plan["location"]:
+        update["location"] = approved["location"]  # the brief is now about this place
+    if approved["title_variants"][0] != plan["title_variants"][0]:
+        update["role"] = approved["title_variants"][0]  # the first title names the role
+    return update
+
+
+def apply_edits(plan: SearchPlan, edited: dict) -> SearchPlan:
+    """The plan with the user's titles, location and dates. Empty or unknown values change nothing."""
+    titles = {}
+    for title in edited.get("title_variants", []):
+        if title.strip():
+            titles.setdefault(title.strip().lower(), title.strip())  # drop repeated titles
+    date_posted = edited.get("date_posted")
+    return {
+        **plan,
+        "title_variants": list(titles.values()) or plan["title_variants"],
+        "location": edited.get("location", "").strip() or plan["location"],
+        "date_posted": date_posted if date_posted in get_args(DatePosted) else plan["date_posted"],
+    }
+
+
+def describe_edits(old: SearchPlan, new: SearchPlan) -> str:
+    changes = []
+    if new["title_variants"] != old["title_variants"]:
+        changes.append(f"titles: {', '.join(new['title_variants'])}")
+    if new["location"] != old["location"]:
+        changes.append(f"location: {new['location']}")
+    if new["date_posted"] != old["date_posted"]:
+        changes.append(f"dates: {new['date_posted']}")
+    return f"Edited by the user ({'; '.join(changes)})"
 
 
 def next_titles(plan: SearchPlan, done: list[dict]) -> list[str]:
@@ -208,15 +252,16 @@ def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
             "errors": [f"Could not broaden the search: {error}"],
         }
     old_titles = plan["title_variants"]
-    titles = relevance.keep_same_job_titles(old_titles[1:] + wider.title_variants, old_titles[0])
-    new_titles = titles[len(old_titles) :]
+    known = [title.lower() for title in old_titles]  # keep all of these: the user may have chosen them
+    suggested = relevance.keep_same_job_titles(wider.title_variants, old_titles[0])
+    new_titles = [title for title in suggested if title.lower() not in known]
     retry = state["broaden_retries"] + 1
     # Widen the area only once (city -> state), so the brief stays about the place asked for.
     location = wider.location if retry == 1 else plan["location"]
     update = {
         "search_plan": {
             **plan,
-            "title_variants": titles,
+            "title_variants": old_titles + new_titles,
             "location": location,
             "date_posted": "all",
         },

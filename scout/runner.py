@@ -9,9 +9,17 @@ from pathlib import Path
 
 from langgraph.types import Command
 
+from scout import config
 from scout.graph import build_graph
 from scout.jsearch import JSearchClient
 from scout.llm import ScoutLLM, get_llm
+
+
+PLAN_HINT = (
+    f"The first title names the role. The first {config.MAX_SEARCHES_PER_FETCH} titles are searched first. "
+    f"With under {config.MIN_POSTINGS} relevant postings, the agent broadens the plan by itself. "
+    f"A run never uses more than {config.MAX_CREDITS_PER_RUN} JSearch credits."
+)
 
 
 class ScoutRun:
@@ -22,24 +30,30 @@ class ScoutRun:
         self.client = client
         self.graph = build_graph(llm, client)
         self.thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
-        self.pauses = 0  # how many times this run has stopped to ask questions
+        self.pauses = 0  # how many times this run has stopped for the user
 
-    def start(self, request: str, on_step: Callable[[str], None]) -> list[str]:
-        """Run until the end or the pause. Returns the questions, or [] when finished."""
-        return self._run({"request_text": request}, on_step)
+    def start(self, request: str, on_step: Callable[[str], None], review_plan: bool = False) -> dict | None:
+        """Run until the end or a pause.
 
-    def resume(self, answers: list[str], on_step: Callable[[str], None]) -> list[str]:
-        """Continue the paused run: same thread_id + Command(resume=...)."""
-        return self._run(Command(resume=answers), on_step)
+        Returns what the pause asks for, {"questions": [...]} or {"plan": {...}}, or None when finished.
+        """
+        return self._run({"request_text": request, "wants_plan_review": review_plan}, on_step)
 
-    def _run(self, graph_input, on_step: Callable[[str], None]) -> list[str]:
+    def resume(self, reply: list[str] | dict, on_step: Callable[[str], None]) -> dict | None:
+        """Continue the paused run: same thread_id + Command(resume=...).
+
+        The reply is the list of answers, or the approved plan.
+        """
+        return self._run(Command(resume=reply), on_step)
+
+    def _run(self, graph_input, on_step: Callable[[str], None]) -> dict | None:
         for update in self.graph.stream(graph_input, self.thread, stream_mode="updates"):
             if "__interrupt__" in update:
                 self.pauses += 1
-                return update["__interrupt__"][0].value["questions"]
+                return update["__interrupt__"][0].value
             for node_name in update:
                 on_step(node_name)
-        return []
+        return None
 
     @property
     def brief(self) -> dict:
@@ -73,6 +87,8 @@ def questions_markdown(brief: dict) -> str:
         lines += [f"{number}. **Question:** {pair['question']}", f"   **Answer:** {pair['answer']}"]
     if not notes["questions_and_answers"]:
         lines.append("The agent asked no questions, because the request was clear.")
+    if notes["plan_decision"]:
+        lines += ["", f"**Search plan shown to the user:** {notes['plan_decision']}"]
     return "\n".join(lines) + "\n"
 
 

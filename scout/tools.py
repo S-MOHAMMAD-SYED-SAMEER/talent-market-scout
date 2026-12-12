@@ -1,10 +1,9 @@
 """The jobs API exposed as a LangChain tool, so the model can decide how to use it."""
 
-from typing import Literal
-
 from langchain_core.tools import BaseTool, tool
 
 from scout.jsearch import JSearchClient, JSearchError
+from scout.schemas import DatePosted
 
 
 def make_search_jobs_tool(client: JSearchClient) -> BaseTool:
@@ -16,7 +15,7 @@ def make_search_jobs_tool(client: JSearchClient) -> BaseTool:
         location: str,
         country: str,
         num_pages: int = 1,
-        date_posted: Literal["all", "today", "3days", "week", "month"] = "all",
+        date_posted: DatePosted = "all",
         remote_only: bool = False,
     ) -> tuple[str, dict]:
         """Search real job postings for ONE job title in ONE location.

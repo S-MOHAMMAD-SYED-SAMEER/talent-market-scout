@@ -149,7 +149,9 @@ def write_brief(state: ScoutState, llm: ScoutLLM) -> dict:
     job_title = wording.job_title if wording else ""
     planned = [title.lower() for title in state["search_plan"]["title_variants"]]
     if job_title.lower() not in planned or seniority_level(job_title) != seniority_level(state["seniority"]):
-        job_title = f"{state['seniority']} {state['role']}".strip()
+        job_title = state["role"]
+        if state["seniority"].lower() not in job_title.lower():
+            job_title = f"{state['seniority']} {job_title}"
     if job_title.islower():
         job_title = job_title.title()
     rating, outlook_confidence, reason = stats.hiring_outlook(analysis["demand"])
@@ -186,6 +188,7 @@ def build_run_notes(state: ScoutState, problems: list[str]) -> RunNotes:
     return RunNotes(
         request=state["request_text"],
         questions_and_answers=[QuestionAnswer(question=q, answer=a) for q, a in pairs],
+        plan_decision=state.get("plan_decision"),
         postings_analysed=len(state["postings"]),
         postings_excluded=dict(Counter(posting["reason"] for posting in state["excluded"])),
         pay_quotes_rejected=state["analysis"]["pay_quotes_rejected"],
@@ -258,6 +261,8 @@ def render(state: ScoutState) -> dict:
         lines += [f"- **Asked:** {qa.question} **Answer:** {qa.answer}" for qa in notes.questions_and_answers]
     else:
         lines.append("- **Questions asked:** none, the request was clear")
+    if notes.plan_decision:
+        lines.append(f"- **Search plan:** {notes.plan_decision}")
     lines.append(f"- **Postings analysed:** {notes.postings_analysed} (links are in the JSON file)")
     for search in notes.searches:
         pages = "1 page" if search.pages == 1 else f"{search.pages} pages"

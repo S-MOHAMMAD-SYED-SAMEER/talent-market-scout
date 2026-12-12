@@ -3,9 +3,11 @@
 import argparse
 import sys
 from pathlib import Path
+from typing import get_args
 
 from scout import config, runner
 from scout.llm import LLMUnavailable
+from scout.schemas import DatePosted
 
 
 def print_step(node_name: str) -> None:
@@ -17,11 +19,24 @@ def ask_user(questions: list[str]) -> list[str]:
     return [input(f"  {question}\n  > ").strip() or "(no answer)" for question in questions]
 
 
+def ask_about_plan(plan: dict) -> dict:
+    """Enter keeps a value, anything else replaces it."""
+    print(f"\nSearch plan. Press Enter to keep a value, or type a new one. {runner.PLAN_HINT}")
+    titles = input(f"  Job titles, separated by commas [{', '.join(plan['title_variants'])}]\n  > ")
+    return {
+        "title_variants": titles.split(",") if titles.strip() else plan["title_variants"],
+        "location": input(f"  Location in country '{plan['country']}' [{plan['location']}]\n  > ") or plan["location"],
+        "date_posted": input(f"  Posted: {', '.join(get_args(DatePosted))} [{plan['date_posted']}]\n  > ").strip()
+        or plan["date_posted"],
+    }
+
+
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # job titles may contain any character
     parser = argparse.ArgumentParser(prog="python -m scout", description="Talent Market Scout")
     parser.add_argument("request", help='for example "Data Analyst, Bangalore"')
     parser.add_argument("--offline", action="store_true", help="use cached searches only (0 credits)")
+    parser.add_argument("--review-plan", action="store_true", help="approve or edit the search plan before searching")
     parser.add_argument("--output", type=Path, default=Path("output"), help="folder for the brief files")
     args = parser.parse_args()
 
@@ -33,9 +48,10 @@ def main() -> int:
     print(f"Running with {config.LLM_PROVIDER}{' (offline)' if args.offline else ''}")
     run = runner.new_run(args.offline)
     try:
-        questions = run.start(args.request, print_step)
-        while questions:
-            questions = run.resume(ask_user(questions), print_step)
+        pause = run.start(args.request, print_step, args.review_plan)
+        while pause:
+            reply = ask_about_plan(pause["plan"]) if "plan" in pause else ask_user(pause["questions"])
+            pause = run.resume(reply, print_step)
     except LLMUnavailable as error:
         print(f"\nThe run stopped because no LLM is available: {error}")
         return 1

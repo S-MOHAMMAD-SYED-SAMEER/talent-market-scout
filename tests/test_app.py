@@ -80,6 +80,20 @@ def test_second_round_of_questions_starts_empty(open_app):
     assert [field.value for field in app.text_input[1:]] == ["", ""]
 
 
+def test_plan_can_be_edited_before_the_search(open_app):
+    app, runs = open_app(clear_check())
+    app.checkbox[1].check()
+    submit_request(app, "Software Engineer, Austin")
+    assert app.text_area[0].value == "software engineer"
+    assert "Talent market brief" not in page_text(app)
+
+    app.text_area[0].set_value("software engineer\njava developer")
+    app.button[1].click().run()
+    assert not app.exception
+    assert "titles: software engineer, java developer" in runs[0].brief["run_notes"]["plan_decision"]
+    assert "Talent market brief" in page_text(app)
+
+
 def test_empty_request_starts_nothing(open_app):
     app, runs = open_app(clear_check())
     submit_request(app, "   ")

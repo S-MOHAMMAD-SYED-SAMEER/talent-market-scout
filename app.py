@@ -4,16 +4,21 @@ Streamlit runs this whole file again after every click. Anything that must survi
 such as the paused run, is kept in st.session_state.
 """
 
+from functools import partial
+from typing import get_args
+
 import streamlit as st
 
 from scout import config, runner
 from scout.llm import LLMUnavailable
+from scout.schemas import DatePosted
 
 STEP_LABELS = {
     "intake": "Read the request",
     "check_clarity": "Checked if the request is clear",
     "clarify": "Received your answers",
     "plan_search": "Planned the job titles",
+    "review_plan": "Received your search plan",
     "fetch": "Chose the searches",
     "search_tool": "Searched job postings",
     "dedupe_and_count": "Removed duplicates and other jobs",
@@ -25,14 +30,14 @@ STEP_LABELS = {
 }
 
 
-def continue_run(step, text) -> None:
+def continue_run(step, *inputs) -> None:
     """Start or resume the run, then remember whether it paused, finished or failed."""
     st.session_state.error = ""
     with st.status("Working...", expanded=True) as status:
         try:
-            st.session_state.questions = step(text, lambda node: status.write(STEP_LABELS.get(node, node)))
+            st.session_state.pause = step(*inputs, on_step=lambda node: status.write(STEP_LABELS.get(node, node)))
         except LLMUnavailable as error:
-            st.session_state.questions = []
+            st.session_state.pause = None
             st.session_state.run = None
             st.session_state.error = f"No LLM is available right now. Please try again later. ({error})"
     st.rerun()
@@ -42,10 +47,11 @@ def show_request_form() -> None:
     with st.form("request_form"):
         request = st.text_input("Hiring request", placeholder="Data Analyst, Bangalore")
         offline = st.checkbox("Use saved searches only (spends no JSearch credits)")
+        review = st.checkbox("Let me check the search plan before searching")
         submitted = st.form_submit_button("Create brief", type="primary")
     if submitted and request.strip():
-        st.session_state.run = runner.new_run(offline)  # a new run gets a new thread_id
-        continue_run(st.session_state.run.start, request)
+        st.session_state.run = run = runner.new_run(offline)  # a new run gets a new thread_id
+        continue_run(partial(run.start, review_plan=review), request)
     elif submitted:
         st.warning("Please enter a role and a location.")
 
@@ -60,6 +66,21 @@ def show_questions(questions: list[str]) -> None:
         submitted = st.form_submit_button("Continue", type="primary")
     if submitted:
         continue_run(run.resume, [answer.strip() or "(no answer)" for answer in answers])
+
+
+def show_plan(plan: dict) -> None:
+    """The graph is paused a second way: the user approves or edits the search plan."""
+    run = st.session_state.run
+    st.info(f"This is the search plan. Change anything you like. {runner.PLAN_HINT}")
+    with st.form("plan_form"):
+        titles = st.text_area("Job titles, one per line", "\n".join(plan["title_variants"]), key=f"titles_{run.pauses}")
+        location = st.text_input(f"Location (country: {plan['country']})", plan["location"], key=f"location_{run.pauses}")
+        dates = get_args(DatePosted)
+        date_posted = st.selectbox("Posted within", dates, dates.index(plan["date_posted"]), key=f"dates_{run.pauses}")
+        submitted = st.form_submit_button("Approve and search", type="primary")
+    if submitted:
+        approved = {"title_variants": titles.splitlines(), "location": location, "date_posted": date_posted}
+        continue_run(run.resume, approved)
 
 
 def show_brief() -> None:
@@ -85,9 +106,12 @@ if missing:
     st.stop()
 
 show_request_form()
+pause = st.session_state.get("pause")
 if st.session_state.get("error"):
     st.error(st.session_state.error)
-elif st.session_state.get("questions"):
-    show_questions(st.session_state.questions)
+elif pause and "plan" in pause:
+    show_plan(pause["plan"])
+elif pause:
+    show_questions(pause["questions"])
 elif st.session_state.get("run"):
     show_brief()

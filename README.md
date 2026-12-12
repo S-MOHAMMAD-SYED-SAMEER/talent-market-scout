@@ -31,6 +31,9 @@ Or use the web page, which shows the questions as a form and lets you download t
 .venv\Scripts\python.exe -m streamlit run app.py
 ```
 
+To check the search plan before any credit is spent, add `--review-plan`, or tick the box on the web page. You
+can change the job titles, location and dates. It is a choice, so a clear request still runs straight through.
+
 The command line prints the brief and saves it to `output/`. Add `--offline` to use only saved searches and spend no
 JSearch credits. A live run spends at most 12 credits; the free plan has 200 per month.
 

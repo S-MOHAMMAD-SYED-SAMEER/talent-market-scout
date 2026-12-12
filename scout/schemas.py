@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+DatePosted = Literal["all", "month", "week", "3days", "today"]
+
 
 class ClarityCheck(BaseModel):
     """What we understood from the request, and whether it is enough to search."""
@@ -30,7 +32,7 @@ class PlannedSearch(BaseModel):
         description="2 to 4 job titles employers use for this role, the most common first."
     )
     location: str = Field(description="Place to search in.")
-    date_posted: Literal["all", "month", "week", "3days", "today"] = Field(
+    date_posted: DatePosted = Field(
         description="How recent the postings must be. Use 'all' unless the user asked for recent ones."
     )
 
@@ -104,6 +106,7 @@ class SearchMade(BaseModel):
 class RunNotes(BaseModel):
     request: str
     questions_and_answers: list[QuestionAnswer]
+    plan_decision: str | None  # None if the user did not ask to review the plan
     postings_analysed: int
     postings_excluded: dict[str, int]  # reason -> number of postings
     pay_quotes_rejected: dict[str, int]  # reason -> number of quotes

@@ -73,6 +73,7 @@ class SearchPlan(TypedDict):
 class ScoutState(TypedDict, total=False):
     # Request
     request_text: str  # exactly what the user typed
+    wants_plan_review: bool  # True if the user wants to see the plan before we search
     role: str  # job role we understood
     location: str  # location we understood
     country: str  # two-letter country code
@@ -89,6 +90,7 @@ class ScoutState(TypedDict, total=False):
 
     # Search
     search_plan: SearchPlan  # current plan (replaced when broadened)
+    plan_decision: str  # what the user said about the plan, only if they reviewed it
     messages: Annotated[list[AnyMessage], add_messages]  # tool calls and results
     postings: list[Posting]  # unique AND relevant postings
     excluded: list[Excluded]  # unique postings that do not match the role, and why

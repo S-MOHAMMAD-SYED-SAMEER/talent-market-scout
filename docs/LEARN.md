@@ -6,9 +6,12 @@ boxes, and every box reads it and returns only the fields it changed.
 
 ```
 START -> intake -> check_clarity --clear, or asked twice already--> plan_search
-                     ^       |                                          |
-                     |    unclear                                       v
-                     +--- clarify (PAUSE)                             fetch <-------+
+                     ^       |                                       |      |
+                     |    unclear                   only if the user |      |
+                     +--- clarify (PAUSE)            wants to check  v      |
+                                                  review_plan (PAUSE)|      |
+                                                                     v      v
+                                                                      fetch <-------+
                                                                         |           |
                                                                         v           |
                                                                    search_tool      |
@@ -60,6 +63,7 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `check_clarity` | yes | Finds role, location, country and so on, and says if that is enough to search. If not, writes 1-3 questions |
 | `clarify` | no | Pauses, shows the questions, stores the answers |
 | `plan_search` | yes | Lists job titles that mean the same role. Python adds country, target and currency |
+| `review_plan` | no | Optional second pause: shows the plan, and continues with the version the user approves |
 | `fetch` | yes | The model decides which searches to make. It only *asks* for them here |
 | `search_tool` | no | LangGraph's `ToolNode`. It *runs* the searches the model asked for |
 | `dedupe_and_count` | no | Removes duplicates and off-topic titles, counts what is left |
@@ -69,13 +73,14 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `write_brief` | yes | Words the facts. Python checks the wording and builds the `MarketBrief` |
 | `render` | no | Turns the brief into Markdown |
 
-## The two decisions (conditional edges)
+## The decisions (conditional edges)
 
 A conditional edge is a small function that looks at the state and returns the name of the next node.
 
 1. **`route_after_clarity`**: go to `plan_search` if the request is clear, or if we have already
    asked twice. Otherwise go to `clarify`.
-2. **`route_after_count`**: go to `analyse_batches` if we have at least 15 relevant postings, or both
+2. **`route_after_plan`**: go to `review_plan` if the user asked to check the plan, otherwise to `fetch`.
+3. **`route_after_count`**: go to `analyse_batches` if we have at least 15 relevant postings, or both
    retries are used, or the credits are used. Otherwise go to `broaden`.
 
 Routing functions cannot change the state. That is why `data_is_thin` is set in
@@ -98,6 +103,12 @@ same node, before `interrupt()`, every resume would repeat it.
 
 **What if the answers are vague?** We ask at most twice. Then we continue with the model's best
 guess and write it in the assumptions.
+
+**The second pause** works the same way. `review_plan` calls `interrupt({"plan": ...})` and gets the approved
+plan back. `apply_edits` keeps the old value for anything empty or unknown. The first title becomes the role,
+and a new location becomes the place the brief is about. The user's own titles are trusted: if they type
+"business analyst", it counts. The pause is optional, because a clear request must go straight through.
+One node cannot hold both pauses, as they happen at different moments.
 
 **Limit:** `MemorySaver` keeps the state in memory. If the program closes, the paused run is lost.
 A database checkpointer would fix that.
@@ -248,3 +259,4 @@ still finishes with Python's own sentences.
 10. Why can two runs of the same request still differ a little?
 11. Why does the web page keep `ScoutRun` in `st.session_state`?
 12. Why is the senior share not counted on every posting?
+13. Why is the plan review optional, and what happens if the user deletes every title?
