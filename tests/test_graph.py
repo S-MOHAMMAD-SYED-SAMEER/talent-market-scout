@@ -4,7 +4,7 @@ import pytest
 from langgraph.types import Command
 
 from scout.graph import build_graph, route_after_clarity, route_after_count
-from tests.conftest import FakeLLM, clear_check, fake_jobs, unclear_check
+from tests.conftest import clear_check, fake_jobs, fake_llm, unclear_check
 
 THREAD = {"configurable": {"thread_id": "test-run"}}
 REQUEST = {"request_text": "Software Engineer, Austin"}
@@ -41,7 +41,7 @@ def test_route_after_count(count, retries, credits, expected):
 
 def test_clear_request_never_pauses(make_client):
     client, _ = make_client(fake_jobs("Software Engineer", 20))
-    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     assert "__interrupt__" not in result
     assert result["clarify_rounds"] == 0
@@ -52,7 +52,7 @@ def test_clear_request_never_pauses(make_client):
 
 def test_pause_and_resume_on_the_same_thread(make_client):
     client, server = make_client(fake_jobs("Software Engineer", 20))
-    llm = FakeLLM([unclear_check(), clear_check()])
+    llm = fake_llm([unclear_check(), clear_check()])
     graph = build_graph(llm, client)
 
     paused = graph.invoke({"request_text": "Engineer, Texas"}, THREAD)
@@ -63,14 +63,14 @@ def test_pause_and_resume_on_the_same_thread(make_client):
     result = graph.invoke(Command(resume=["Software", "Austin only"]), THREAD)
     assert result["questions_asked"] == unclear_check().questions
     assert result["answers_given"] == ["Software", "Austin only"]
-    assert "Austin only" in llm.prompts[1]  # the second check saw the answers
+    assert "Austin only" in llm.models[0][1].prompts[1]  # the second check saw the answers
     assert result["role"] == "software engineer"
     assert result["brief_markdown"]
 
 
 def test_two_vague_answers_then_continue_with_an_assumption(make_client):
     client, _ = make_client(fake_jobs("Software Engineer", 20))
-    graph = build_graph(FakeLLM([unclear_check(), unclear_check(), unclear_check()]), client)
+    graph = build_graph(fake_llm([unclear_check(), unclear_check(), unclear_check()]), client)
 
     graph.invoke({"request_text": "Engineer, Texas"}, THREAD)
     second = graph.invoke(Command(resume=["not sure", "any"]), THREAD)
@@ -84,7 +84,7 @@ def test_two_vague_answers_then_continue_with_an_assumption(make_client):
 
 def test_clear_verdict_without_a_location_still_pauses(make_client):
     client, _ = make_client(fake_jobs("Software Engineer", 20))
-    result = build_graph(FakeLLM([clear_check(location="")]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check(location="")]), client).invoke(REQUEST, THREAD)
     assert len(result["__interrupt__"][0].value["questions"]) == 1
 
 
@@ -93,7 +93,7 @@ def test_clear_verdict_without_a_location_still_pauses(make_client):
 
 def test_broadens_once_when_that_is_enough(make_client):
     client, _ = make_client(fake_jobs("Software Engineer", 8), fake_jobs("Software Engineer", 8, start=8))
-    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     assert result["broaden_retries"] == 1
     assert len(result["postings"]) == 16
@@ -102,7 +102,7 @@ def test_broadens_once_when_that_is_enough(make_client):
 
 def test_broaden_stops_after_two_retries_and_says_so(make_client):
     client, server = make_client(fake_jobs("Software Engineer", 3))
-    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     assert len(server.requests) == 3  # first search + 2 retries
     assert result["broaden_retries"] == 2
@@ -115,7 +115,7 @@ def test_broaden_stops_after_two_retries_and_says_so(make_client):
 def test_broadened_location_is_really_searched(make_client):
     """The plan beats the model's own location, and the area is widened only once."""
     client, server = make_client(fake_jobs("Software Engineer", 3))
-    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     places = [request.url.params["query"].split(" jobs in ")[1] for request in server.requests]
     assert places == ["Austin, Texas", "Texas", "Texas"]
@@ -127,7 +127,7 @@ def test_broadened_location_is_really_searched(make_client):
 
 def test_model_cannot_exceed_the_search_limits(make_client):
     client, server = make_client(fake_jobs("Software Engineer", 20))
-    llm = FakeLLM([clear_check()], searches_per_fetch=5, num_pages=9)
+    llm = fake_llm([clear_check()], searches_per_fetch=5, num_pages=9)
     build_graph(llm, client).invoke(REQUEST, THREAD)
 
     assert len(server.requests) == 3
@@ -136,7 +136,7 @@ def test_model_cannot_exceed_the_search_limits(make_client):
 
 def test_run_stops_at_twelve_credits(make_client):
     client, _ = make_client(503)  # every attempt fails but still counts
-    llm = FakeLLM([clear_check()], searches_per_fetch=3, num_pages=2)
+    llm = fake_llm([clear_check()], searches_per_fetch=3, num_pages=2)
     result = build_graph(llm, client).invoke(REQUEST, THREAD)
 
     assert result["credits_used"] == 12
@@ -146,7 +146,7 @@ def test_run_stops_at_twelve_credits(make_client):
 
 def test_api_errors_are_stored_and_the_run_finishes(make_client):
     client, _ = make_client(403)
-    result = build_graph(FakeLLM([clear_check()]), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()]), client).invoke(REQUEST, THREAD)
 
     assert result["errors"] == ["JSearch returned HTTP 403"] * 3  # one per round, none repeated
     assert result["postings"] == []
@@ -155,7 +155,7 @@ def test_api_errors_are_stored_and_the_run_finishes(make_client):
 
 def test_model_that_requests_no_search_does_not_crash(make_client):
     client, server = make_client(fake_jobs("Software Engineer", 20))
-    result = build_graph(FakeLLM([clear_check()], searches_per_fetch=0), client).invoke(REQUEST, THREAD)
+    result = build_graph(fake_llm([clear_check()], searches_per_fetch=0), client).invoke(REQUEST, THREAD)
 
     assert server.requests == []
     assert len(result["errors"]) == 3

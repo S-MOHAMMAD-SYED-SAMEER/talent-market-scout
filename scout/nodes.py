@@ -1,13 +1,12 @@
 """The graph's nodes. Each does one job and returns only the state fields it changed."""
 
-from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.types import interrupt
 
-from scout import config, prompts, stats
+from scout import config, prompts, relevance, stats
 from scout.jsearch import JSearchClient
-from scout.llm import ask_structured
+from scout.llm import ScoutLLM
 from scout.schemas import ClarityCheck, PlannedSearch
 from scout.state import ScoutState
 
@@ -31,12 +30,11 @@ def intake(state: ScoutState) -> dict:
     }
 
 
-def check_clarity(state: ScoutState, llm: BaseChatModel) -> dict:
+def check_clarity(state: ScoutState, llm: ScoutLLM) -> dict:
     """The LLM extracts the details and judges whether we can search."""
     asked, answered = state.get("questions_asked", []), state.get("answers_given", [])
     conversation = "\n".join(f"Q: {q}\nA: {a}" for q, a in zip(asked, answered)) or "(none)"
-    check = ask_structured(
-        llm,
+    check = llm.ask(
         ClarityCheck,
         prompts.CHECK_CLARITY.format(request_text=state["request_text"], conversation=conversation),
     )
@@ -79,10 +77,9 @@ def clarify(state: ScoutState) -> dict:
 # ---------- 2. Gather postings ----------
 
 
-def plan_search(state: ScoutState, llm: BaseChatModel) -> dict:
+def plan_search(state: ScoutState, llm: ScoutLLM) -> dict:
     """The LLM picks title variants; Python adds the fixed settings."""
-    planned = ask_structured(
-        llm,
+    planned = llm.ask(
         PlannedSearch,
         prompts.PLAN_SEARCH.format(
             role=state["role"],
@@ -93,7 +90,7 @@ def plan_search(state: ScoutState, llm: BaseChatModel) -> dict:
     )
     update = {
         "search_plan": {
-            "title_variants": planned.title_variants or [state["role"]],
+            "title_variants": relevance.keep_same_job_titles(planned.title_variants, state["role"]),
             "location": planned.location,
             "country": state["country"],
             "date_posted": planned.date_posted,
@@ -110,7 +107,7 @@ def plan_search(state: ScoutState, llm: BaseChatModel) -> dict:
     return update
 
 
-def fetch(state: ScoutState, llm: BaseChatModel, search_jobs: BaseTool) -> dict:
+def fetch(state: ScoutState, llm: ScoutLLM, search_jobs: BaseTool) -> dict:
     """The model decides which searches to run. ToolNode runs them in the next node."""
     plan = state["search_plan"]
     done = [call["args"] for m in state.get("messages", []) if isinstance(m, AIMessage) for call in m.tool_calls]
@@ -126,7 +123,7 @@ def fetch(state: ScoutState, llm: BaseChatModel, search_jobs: BaseTool) -> dict:
         max_searches=config.MAX_SEARCHES_PER_FETCH,
         max_pages=config.MAX_PAGES_PER_SEARCH,
     )
-    reply = llm.bind_tools([search_jobs]).invoke(prompt)
+    reply = llm.choose_tools([search_jobs], prompt)
 
     # The model chooses the titles, how many searches and how many pages.
     # Python enforces the limits, and keeps every search inside the plan.
@@ -144,16 +141,17 @@ def fetch(state: ScoutState, llm: BaseChatModel, search_jobs: BaseTool) -> dict:
 
 
 def dedupe_and_count(state: ScoutState, client: JSearchClient) -> dict:
-    """Collect all results so far, drop duplicates and off-topic titles, and count."""
+    """Collect all results so far, drop duplicates and postings for other jobs, and count."""
     results = [m for m in state["messages"] if isinstance(m, ToolMessage)]
     found = [posting for m in results if m.artifact for posting in m.artifact["postings"]]
     unique = stats.remove_duplicates(found)
-    titles = state["search_plan"]["title_variants"]
-    relevant = [posting for posting in unique if stats.is_relevant(posting, titles)]
+    relevant, excluded = relevance.split_relevant(
+        unique, state["search_plan"]["title_variants"], state["seniority"]
+    )
 
     return {
         "postings": relevant,
-        "offtopic_count": len(unique) - len(relevant),
+        "excluded": excluded,
         "data_is_thin": len(relevant) < config.MIN_POSTINGS,
         "credits_used": client.credits_used,
         "errors": latest_search_errors(state["messages"]),
@@ -173,11 +171,10 @@ def latest_search_errors(messages: list) -> list[str]:
     return errors[::-1]
 
 
-def broaden(state: ScoutState, llm: BaseChatModel) -> dict:
+def broaden(state: ScoutState, llm: ScoutLLM) -> dict:
     """Too few postings: the LLM suggests a wider plan, and we go back to fetch."""
     plan = state["search_plan"]
-    wider = ask_structured(
-        llm,
+    wider = llm.ask(
         PlannedSearch,
         prompts.BROADEN.format(
             found=len(state["postings"]),
@@ -188,14 +185,16 @@ def broaden(state: ScoutState, llm: BaseChatModel) -> dict:
             date_posted=plan["date_posted"],
         ),
     )
-    new_titles = [t for t in wider.title_variants if t not in plan["title_variants"]]
+    old_titles = plan["title_variants"]
+    titles = relevance.keep_same_job_titles(old_titles[1:] + wider.title_variants, old_titles[0])
+    new_titles = titles[len(old_titles) :]
     retry = state["broaden_retries"] + 1
     # Widen the area only once (city -> state), so the brief stays about the place asked for.
     location = wider.location if retry == 1 else plan["location"]
     update = {
         "search_plan": {
             **plan,
-            "title_variants": plan["title_variants"] + new_titles,
+            "title_variants": titles,
             "location": location,
             "date_posted": "all",
         },

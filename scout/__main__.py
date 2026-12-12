@@ -10,7 +10,7 @@ from langgraph.types import Command
 from scout import config
 from scout.graph import build_graph
 from scout.jsearch import JSearchClient
-from scout.llm import get_llm
+from scout.llm import LLMUnavailable, get_llm
 
 
 def run_until_pause(graph, graph_input, thread: dict) -> list[str]:
@@ -48,7 +48,8 @@ def main() -> int:
         return 1
 
     client = JSearchClient(api_key=os.environ["RAPIDAPI_KEY"].strip(), offline=args.offline)
-    graph = build_graph(get_llm(), client)
+    llm = get_llm()
+    graph = build_graph(llm, client)
     thread = {"configurable": {"thread_id": str(uuid.uuid4())}}  # names the saved run
 
     print(f"Running with {config.LLM_PROVIDER}{' (offline)' if args.offline else ''}")
@@ -58,15 +59,15 @@ def main() -> int:
             answers = ask_user(questions)
             # Same thread_id + Command(resume=...) continues the paused run.
             questions = run_until_pause(graph, Command(resume=answers), thread)
-    except Exception as error:  # JSearch errors are handled in the graph; this is the LLM
-        print(f"\nThe run stopped: {type(error).__name__}: {str(error)[:300]}")
+    except LLMUnavailable as error:
+        print(f"\nThe run stopped because no LLM is available: {error}")
         return 1
 
     result = graph.get_state(thread).values
     print("\n" + result["brief_markdown"])
     print_notes("Broadened", result.get("broaden_log", []))
     print_notes("Assumptions", result.get("assumptions", []))
-    print_notes("Problems handled", result.get("errors", []))
+    print_notes("Problems handled", result.get("errors", []) + llm.problems)
     remaining = client.quota_remaining if client.quota_remaining is not None else "unknown (no live call)"
     print(f"\nJSearch credits used in this run: {client.credits_used} | left this month: {remaining}")
     return 0

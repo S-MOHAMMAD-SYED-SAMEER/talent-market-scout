@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessage
 from tenacity import wait_none
 
 from scout.jsearch import JSearchClient
+from scout.llm import ScoutLLM
 from scout.schemas import ClarityCheck, PlannedSearch
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -89,7 +90,7 @@ def unclear_check(**changes) -> ClarityCheck:
     return clear_check(**{**values, **changes})
 
 
-class FakeLLM:
+class FakeChatModel:
     """Returns scripted answers instead of calling a model."""
 
     def __init__(self, clarity: list[ClarityCheck], searches_per_fetch: int = 1, num_pages: int = 1):
@@ -131,6 +132,10 @@ class FakeLLM:
             for n in range(self.searches_per_fetch)
         ]
         return AIMessage(content="", tool_calls=calls)
+
+
+def fake_llm(*args, **kwargs) -> ScoutLLM:
+    return ScoutLLM([("fake", FakeChatModel(*args, **kwargs))], retry_wait=wait_none())
 
 
 class _Reply:

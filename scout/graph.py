@@ -3,7 +3,6 @@
 from functools import partial
 from typing import Literal
 
-from langchain_core.language_models import BaseChatModel
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -11,6 +10,7 @@ from langgraph.prebuilt import ToolNode
 
 from scout import config, nodes
 from scout.jsearch import JSearchClient
+from scout.llm import ScoutLLM
 from scout.state import ScoutState
 from scout.tools import make_search_jobs_tool
 
@@ -32,7 +32,7 @@ def route_after_count(state: ScoutState) -> Literal["analyse", "broaden"]:
     return "broaden"
 
 
-def build_graph(llm: BaseChatModel, client: JSearchClient) -> CompiledStateGraph:
+def build_graph(llm: ScoutLLM, client: JSearchClient) -> CompiledStateGraph:
     """Build one graph per run. `partial` hands each node the objects it needs."""
     search_jobs = make_search_jobs_tool(client)
     graph = StateGraph(ScoutState)

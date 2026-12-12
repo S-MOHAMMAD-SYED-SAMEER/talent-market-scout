@@ -15,6 +15,7 @@ LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
 # gemini-3.8-flash also works, but its free tier allows only 20 requests per day (Dec 2026).
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 CLAUDE_MODEL = "claude-sonnet-5-5"
+LLM_KEY_NAMES = {"gemini": "GOOGLE_API_KEY", "claude": "ANTHROPIC_API_KEY"}
 
 # --- Human-in-the-loop ---
 MAX_CLARIFY_ROUNDS = 2  # after this we continue with a recorded assumption
@@ -29,8 +30,7 @@ MAX_CREDITS_PER_RUN = 12
 
 def missing_settings() -> list[str]:
     """Return the NAMES of required settings that are empty (never the values)."""
-    llm_key_names = {"gemini": "GOOGLE_API_KEY", "claude": "ANTHROPIC_API_KEY"}
-    if LLM_PROVIDER not in llm_key_names:
+    if LLM_PROVIDER not in LLM_KEY_NAMES:
         return ["LLM_PROVIDER (must be 'gemini' or 'claude')"]
-    required = ["RAPIDAPI_KEY", llm_key_names[LLM_PROVIDER]]
+    required = ["RAPIDAPI_KEY", LLM_KEY_NAMES[LLM_PROVIDER]]
     return [name for name in required if not os.getenv(name, "").strip()]
