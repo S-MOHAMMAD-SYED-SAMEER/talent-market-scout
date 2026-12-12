@@ -16,7 +16,7 @@ in the posting, then calculates everything. The JSON brief links every posting b
 
 | Sample | Postings | State their pay | Outlook |
 |---|---|---|---|
-| Data Analyst, Bangalore | 20 | 1 (5%), so no salary band | Competitive |
+| Data Analyst, Bangalore | 27 | 1 (4%), so no salary band | Competitive |
 | Engineer, Texas (software engineer, Austin) | 18 | 7 (39%), middle 50% USD 160,775 to 205,682 | Hard to fill |
 
 ## Human-in-the-loop
@@ -37,8 +37,10 @@ remembers the user's currency for later runs.
 - **Pay is often missing or odd.** One Austin posting offers $300/hr, or USD 624,000 a year. It is flagged and kept; the
   median (USD 177,000) hardly moves.
 - **Relevance is strict.** A title must contain the role's words, so "Reporting Analyst" is missed for "data analyst".
-- **Runs can differ.** The LLM plans the job titles. Sometimes one is for another job and is dropped, so only two searches
-  run: Gemini often does this, and Claude Haiku did it in the Bangalore sample (20 postings; three searches gave 27).
+- **Runs can differ.** The LLM plans the job titles. If one is for another job it is dropped, and only two searches run.
+  With Claude Haiku, Bangalore then had 20 postings, not 27. Sonnet now plans; Gemini still does this at times.
+- **A cheap model overlooks skills.** In one run Haiku listed Azure for 5 of the 8 Austin postings that mention it. Now the LLM only
+  names the skills and Python counts them in the text. A mention is not always a requirement, though.
 - **Models skip steps.** Gemini skipped planned searches in 5 of 10 tries. A guardrail now adds them and names each one.
 - **The wording check covers numbers only.** A wrong claim without a number would pass.
 - **Over 200 postings is proven only with 250 made-up postings**, because a run is capped at 12 API credits.
@@ -48,5 +50,5 @@ remembers the user's currency for later runs.
 1. Ask for more job titles than needed and keep the first three that pass the relevance rule.
 2. Add candidate supply data, so the outlook compares both sides of the market.
 3. Let an LLM review only the titles that the relevance rule rejects, with a recorded reason.
-4. Measure skill and pay extraction against a small set of postings labelled by hand.
+4. Measure skill names and pay extraction against a small set of postings labelled by hand.
 5. Keep paused runs in a database, so they survive a restart.

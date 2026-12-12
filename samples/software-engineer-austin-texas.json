@@ -3,7 +3,7 @@
   "location": "Austin, Texas",
   "area_searched": "Austin, Texas",
   "date": "2026-12-12",
-  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings (89%) were posted in the last 14 days. Pay is stated in 7 of 18 postings, with a median of USD 177,000 a year. The most requested skills are Java (11) and CI/CD (8).",
+  "summary": "The search found 18 relevant software engineer postings from 16 employers in Austin, Texas, and 16 of 18 dated postings (89%) were posted in the last 14 days. Only 7 of 18 postings state their pay, with a median of USD 177,000 a year. The most requested skills are Java (12) and AWS (10).",
   "insights": [
     {
       "topic": "demand",
@@ -25,7 +25,7 @@
     },
     {
       "topic": "demand",
-      "text": "Only two employers have more than one posting: Turing (2) and Charles Schwab (2).",
+      "text": "Two employers had more than one posting: Turing (2) and Charles Schwab (2).",
       "confidence": "Low",
       "evidence_count": 4
     },
@@ -37,13 +37,13 @@
     },
     {
       "topic": "compensation",
-      "text": "Based on 7 postings, the median stated pay is USD 177,000 a year, and the middle 50% is USD 160,775 to USD 205,682.",
+      "text": "The median stated pay is USD 177,000 a year, and the middle 50% is USD 160,775 to USD 205,682, based on 7 postings.",
       "confidence": "Low",
       "evidence_count": 7
     },
     {
       "topic": "skills",
-      "text": "The most requested skills across the 18 postings are Java (11), CI/CD (8), AWS (7), React (7) and Docker (6).",
+      "text": "The most requested skills across 18 postings are Java (12), AWS (10), CI/CD (10), Azure (8) and React (7).",
       "confidence": "Medium",
       "evidence_count": 17
     }
@@ -53,10 +53,10 @@
     "salary_band": "USD 160,775 to USD 205,682 a year",
     "top_skills": [
       "Java",
-      "CI/CD",
       "AWS",
-      "React",
-      "Docker"
+      "CI/CD",
+      "Azure",
+      "React"
     ]
   },
   "hiring_outlook": {
@@ -116,18 +116,38 @@
     "skills": [
       {
         "skill": "Java",
-        "postings": 11
-      },
-      {
-        "skill": "CI/CD",
-        "postings": 8
+        "postings": 12
       },
       {
         "skill": "AWS",
-        "postings": 7
+        "postings": 10
+      },
+      {
+        "skill": "CI/CD",
+        "postings": 10
+      },
+      {
+        "skill": "Azure",
+        "postings": 8
       },
       {
         "skill": "React",
+        "postings": 7
+      },
+      {
+        "skill": "Kubernetes",
+        "postings": 7
+      },
+      {
+        "skill": "REST API",
+        "postings": 7
+      },
+      {
+        "skill": "GitHub",
+        "postings": 7
+      },
+      {
+        "skill": "Microservices",
         "postings": 7
       },
       {
@@ -135,27 +155,15 @@
         "postings": 6
       },
       {
-        "skill": "Kubernetes",
+        "skill": "GCP",
         "postings": 6
       },
       {
-        "skill": "REST API",
+        "skill": "SQL",
         "postings": 6
-      },
-      {
-        "skill": "Azure",
-        "postings": 5
       },
       {
         "skill": "Git",
-        "postings": 5
-      },
-      {
-        "skill": "Go",
-        "postings": 5
-      },
-      {
-        "skill": "Microservices",
         "postings": 5
       },
       {
@@ -165,14 +173,6 @@
       {
         "skill": "Python",
         "postings": 5
-      },
-      {
-        "skill": "C#",
-        "postings": 4
-      },
-      {
-        "skill": "GCP",
-        "postings": 4
       }
     ],
     "postings_read_for_skills": 18,
@@ -189,7 +189,7 @@
         "answer": "Software engineer"
       },
       {
-        "question": "Do you want jobs across all of Texas, or in one city such as Austin, Dallas, or Houston?",
+        "question": "Do you want jobs across the whole state of Texas, or in a specific city or region?",
         "answer": "Austin, Texas"
       }
     ],
@@ -199,6 +199,7 @@
     "pay_quotes_rejected": {
       "labelled as an estimate": 1
     },
+    "skill_counting": "The LLM named the skills and their other names; Python counted the postings by text matching. A posting counts if its text has the skill or another name for it, or if the LLM listed the skill for it",
     "pay_outliers": [
       "\"$300/hr\" is USD 624,000 a year, more than 3 times the median (USD 177,000). It is kept in the data; using the median and the middle 50% limits its effect"
     ],
@@ -246,11 +247,12 @@
       "skills": [
         "Python",
         "JavaScript",
-        "ReactJS",
+        "React",
         "C/C++",
         "Java",
         "Rust",
-        "Go"
+        "Go",
+        "C++"
       ],
       "pay_quote": "$300/hr",
       "pay_source": "text",
@@ -264,27 +266,24 @@
       "url": "https://www.indeed.com/viewjob?jk=8ea1e6b7fd5e8eea",
       "skills": [
         "C#",
-        "Microsoft .NET",
-        ".NET Core",
+        ".NET",
         "ASP.NET Core",
         "SQL Server",
         "T-SQL",
-        "Stored Procedures",
         "Entity Framework",
-        "REST APIs",
+        "Stored Procedures",
         "Git",
         "Visual Studio",
         "Visual Studio Code",
         "CI/CD",
         "Azure",
         "AWS",
-        "Microservices",
-        "Unit Testing",
-        "Integration Testing",
         "Scrum",
         "Kanban",
-        "Execution-plan analysis",
-        "Query Optimization"
+        "Microservices",
+        "REST API",
+        "SQL",
+        "Infrastructure as Code"
       ],
       "pay_quote": "$110,000–$120,000 annually",
       "pay_source": "text",
@@ -297,14 +296,14 @@
       "posted_at": "2026-12-09T00:00:00.000Z",
       "url": "https://careers.procore.com/jobs/staff-software-engineer-austin-texas-united-states-a7336ec6-0291-437e-bae3-02c16f8a1ae1",
       "skills": [
-        "Ruby on Rails",
         "React",
+        "Java",
+        "Ruby on Rails",
         "TypeScript",
         "PostgreSQL",
-        "Java",
         "Angular",
+        "REST API",
         "GraphQL",
-        "Object-Oriented Programming",
         "Test-Driven Development (TDD)",
         "Service-Oriented Architecture"
       ],
@@ -319,15 +318,15 @@
       "posted_at": "2026-12-09T00:00:00.000Z",
       "url": "https://www.indeed.com/viewjob?jk=165c115eaa5ca19c",
       "skills": [
-        "Java",
         "Python",
         "React",
-        "TypeScript",
+        "Java",
+        "CI/CD",
         "AWS",
+        "TypeScript",
         "Docker",
         "Kubernetes",
-        "GitHub",
-        "CI/CD"
+        "GitHub"
       ],
       "pay_quote": "$163,500 – $190,500",
       "pay_source": "text",
@@ -341,36 +340,40 @@
       "url": "https://www.linkedin.com/jobs/view/senior-ai-software-engineer-with-java-at-purview-4499697569",
       "skills": [
         "Java",
-        "Spring Boot",
-        "Spring Framework",
-        "REST APIs",
-        "Microservices",
-        "Kafka",
-        "Distributed systems",
-        "Object-Oriented Programming",
-        "SQL",
+        "SQL Server",
         "Git",
-        "Unit testing",
+        "CI/CD",
+        "Azure",
+        "AWS",
+        "Microservices",
+        "PostgreSQL",
+        "REST API",
         "Docker",
         "Kubernetes",
+        "GitHub",
+        "Spring Boot",
+        "Spring Framework",
+        "Kafka",
         "Jenkins",
         "GitHub Actions",
         "GitLab CI/CD",
-        "AWS",
-        "Azure",
-        "Google Cloud Platform",
-        "Redis",
-        "PostgreSQL",
-        "MySQL",
-        "Oracle",
-        "SQL Server",
         "GitHub Copilot",
         "Claude Code",
         "Cursor",
-        "RAG",
+        "ChatGPT",
+        "Gemini",
         "LangChain",
         "LangGraph",
-        "MCP"
+        "MCP",
+        "RAG",
+        "Redis",
+        "MySQL",
+        "Oracle",
+        "GCP",
+        "retrieval-augmented generation",
+        "embeddings",
+        "SQL",
+        "Spring"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -384,16 +387,16 @@
       "url": "https://www.indeed.com/viewjob?jk=e437f0c27760e45c",
       "skills": [
         "Go",
-        "Golang",
         "CI/CD",
+        "Kubernetes",
+        "GitHub",
         "GitHub Actions",
+        "RAG",
+        "Go (Golang)",
         "Argo Workflows",
         "Buildkite",
-        "Kubernetes",
         "OCI",
-        "RAG",
-        "DORA",
-        "SPACE"
+        "Snowflake"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -410,11 +413,7 @@
         "retrieval-augmented generation",
         "embeddings",
         "vector search",
-        "context engineering",
-        "domain-driven design",
-        "distributed systems",
-        "NoSQL",
-        "graph databases"
+        "domain-driven design"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -427,14 +426,12 @@
       "posted_at": "2026-12-07T00:00:00.000Z",
       "url": "https://www.careerbuilder.com/job-details/senior-software-engineer-platform-billing-experience-austin-tx--4e60bf59-8bf6-41c8-a61b-79aa4d709b89",
       "skills": [
-        "Amazon Web Services (AWS)",
-        "Microsoft Windows Azure",
-        "GCP",
         "React",
+        "Azure",
+        "AWS",
+        "GCP",
         "Elasticsearch",
-        "Distributed Computing",
-        "Network Monitoring",
-        "Reliability Engineering"
+        "Windows"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -448,13 +445,13 @@
       "url": "https://search-careers.gm.com/en/jobs/jr-202620086/senior-backend-software-engineer-commercial-software/",
       "skills": [
         "Java",
-        "Scala",
-        "Kotlin",
-        "NoSQL",
-        "Service-Oriented Architecture",
-        "AWS",
         "Azure",
-        "GCP"
+        "AWS",
+        "Service-Oriented Architecture",
+        "Spring Boot",
+        "GCP",
+        "Scala",
+        "Kotlin"
       ],
       "pay_quote": "$153,200 - $269,200",
       "pay_source": "text",
@@ -467,36 +464,39 @@
       "posted_at": "2026-12-08T00:00:00.000Z",
       "url": "https://www.indeed.com/viewjob?jk=6e4969685ff34f3b",
       "skills": [
+        "JavaScript",
+        "React",
         "C#",
         ".NET",
-        "MediatR",
-        "JavaScript",
-        "TypeScript",
-        "React",
-        "Vite",
-        "CSS",
         "SQL Server",
-        "PostgreSQL",
-        "Azure Databricks",
-        "Microsoft Fabric",
-        "REST APIs",
-        "RabbitMQ",
-        "Azure Service Bus",
-        "JSON",
-        "XML",
-        "webhooks",
-        "Microsoft Azure",
-        "Azure Kubernetes Service (AKS)",
-        "Docker",
-        "CI/CD pipelines",
-        "Grafana",
-        "Azure DevOps",
         "Git",
-        "OAuth",
-        "OpenID Connect",
+        "CI/CD",
+        "Azure",
+        "Scrum",
+        "TypeScript",
+        "PostgreSQL",
+        "REST API",
+        "Docker",
+        "Kubernetes",
+        "GitHub",
         "GitHub Copilot",
         "Claude Code",
-        "Cursor"
+        "Cursor",
+        "MediatR",
+        "Vite",
+        "CSS",
+        "Azure Databricks",
+        "Microsoft Fabric",
+        "RabbitMQ",
+        "Azure Service Bus",
+        "Azure Kubernetes Service (AKS)",
+        "Grafana",
+        "Azure DevOps",
+        "OAuth",
+        "OpenID Connect",
+        "AZ-204",
+        "AZ-900",
+        "SQL"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -509,20 +509,22 @@
       "posted_at": "2026-12-11T15:00:00.000Z",
       "url": "https://www.linkedin.com/jobs/view/java-full-stack-developer-java-developer-with-ai-exp-c2c-is-allowed-at-gemini-solutions-pvt-ltd-4499157929",
       "skills": [
-        "Java",
-        "Spring Boot",
-        "Microservices",
-        "Angular",
         "React",
+        "Java",
+        "CI/CD",
+        "AWS",
+        "Microservices",
         "TypeScript",
-        "REST APIs",
-        "AWS S3",
         "PostgreSQL",
-        "Snowflake",
+        "Angular",
+        "REST API",
         "GitHub",
-        "CI/CD pipelines",
+        "Spring Boot",
         "GitHub Copilot",
-        "JIRA"
+        "AWS S3",
+        "Snowflake",
+        "JIRA",
+        "Spring"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -536,27 +538,29 @@
       "url": "https://www.simplyhired.com/job/6umV2-lUO0u2ZZJLpcwhOdekVz_d6ckkKCoy1UknSw0vdtn_15uyXQ",
       "skills": [
         "Java",
-        "Spring Boot",
-        "Angular",
-        "SQL",
+        "CI/CD",
+        "Azure",
+        "AWS",
         "Microservices",
+        "Angular",
         "Docker",
         "Kubernetes",
+        "GitHub",
+        "Spring Boot",
+        "Jenkins",
+        "GitHub Actions",
+        "GCP",
+        "Kotlin",
+        "Grafana",
+        "SQL",
         "OpenShift",
-        "CI/CD",
         "Splunk",
         "Dynatrace",
         "Prometheus",
-        "Grafana",
         "ELK",
-        "Jenkins",
-        "GitHub Actions",
-        "Azure",
-        "AWS",
-        "Google Cloud Platform",
-        "Kotlin",
         "Swift",
-        "Xcode"
+        "Xcode",
+        "Spring"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -569,9 +573,9 @@
       "posted_at": "2026-11-18T00:00:00.000Z",
       "url": "https://www.amazon.jobs/en/jobs/10608038/software-dev-engineer-ii-amz10587268",
       "skills": [
+        "Java",
         "C#",
         "C++",
-        "Java",
         "Perl",
         "Object Oriented Design"
       ],
@@ -588,11 +592,12 @@
       "skills": [
         "Python",
         "JavaScript",
-        "ReactJS",
+        "React",
         "C/C++",
         "Java",
         "Rust",
-        "Go"
+        "Go",
+        "C++"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -606,20 +611,20 @@
       "url": "https://www.monster.com/job-openings/senior-software-engineer-remote-austin-tx--4aa0d3bc-2763-4cf2-8b12-13fa3d618ff0",
       "skills": [
         "C#",
+        ".NET",
         "ASP.NET Core",
-        "EF Core",
-        "SQL",
         "Stored Procedures",
-        "Azure SQL",
-        "Platform as a Service (PaaS)",
-        "Microservices",
-        "Functional programming",
-        "Infrastructure as code",
-        "Azure DevOps",
         "Git",
-        "Docker",
         "CI/CD",
-        "Microsoft .NET"
+        "Azure",
+        "Microservices",
+        "Docker",
+        "Azure DevOps",
+        "SQL",
+        "EF Core",
+        "Azure SQL",
+        "Infrastructure as Code",
+        "Windows"
       ],
       "pay_quote": "$125,000 -$180,000 annual salary",
       "pay_source": "text",
@@ -632,22 +637,24 @@
       "posted_at": "2026-12-09T00:00:00.000Z",
       "url": "https://www.indeed.com/viewjob?jk=d767edba03e1a324",
       "skills": [
-        "Java",
         "Python",
+        "Java",
         "Go",
-        "Playwright",
+        "CI/CD",
+        "AWS",
+        "Scrum",
+        "Microservices",
+        "REST API",
         "Docker",
         "Kubernetes",
+        "Kafka",
+        "Playwright",
         "Apache Kafka",
         "AWS SQS",
-        "REST",
-        "gRPC",
-        "OpenAPI",
-        "Swagger",
-        "Avro",
         "Gherkin",
-        "LLM",
-        "Kafka"
+        "OpenAPI",
+        "Avro",
+        "gRPC"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -661,21 +668,23 @@
       "url": "https://www.schwabjobs.com/job/austin/senior-lead-software-engineer-java-backend/33727/104085367392",
       "skills": [
         "Java",
-        "Spring Framework",
-        "MongoDB",
-        "Aerospike",
+        "CI/CD",
+        "AWS",
         "PostgreSQL",
+        "Test-Driven Development (TDD)",
+        "GitHub",
+        "Spring Framework",
+        "Kafka",
         "GitHub Copilot",
         "Claude Code",
-        "Pivotal Cloud Foundry (PCF)",
-        "AWS",
-        "Google Cloud Platform (GCP)",
-        "CI/CD",
-        "Kafka",
+        "GCP",
         "RabbitMQ",
-        "Test-Driven Development (TDD)",
-        "Jira",
-        "Confluence"
+        "JIRA",
+        "MongoDB",
+        "Aerospike",
+        "Pivotal Cloud Foundry",
+        "Confluence",
+        "Spring"
       ],
       "pay_quote": null,
       "pay_source": null,
@@ -688,30 +697,37 @@
       "posted_at": "2026-12-10T00:00:00.000Z",
       "url": "https://visa.wd5.myworkdayjobs.com/en-US/Visa/job/US---Austin-TX/Sr-Staff-Software-Engineer--Sr-Consultant-_REF091231W",
       "skills": [
-        "Java EE",
-        "Spring",
+        "Python",
         "JavaScript",
-        "REST",
-        "RPC",
-        "Terraform",
+        "Java",
+        "Go",
+        "SQL Server",
+        "Git",
+        "Azure",
         "AWS",
+        "Scrum",
+        "Microservices",
+        "REST API",
         "Kubernetes",
         "Kafka",
-        "DynamoDB",
+        "Jenkins",
+        "ChatGPT",
         "MySQL",
-        "MSSQL",
+        "GCP",
+        "SQL",
+        "Infrastructure as Code",
+        "Spring",
+        "Terraform",
+        "DynamoDB",
         "Aurora",
         "Apache Tomcat",
         "Maven",
         "Gradle",
-        "Jenkins",
-        "Git",
         "BitBucket",
         "JPA",
-        "Go",
-        "Python",
-        "Test Driven Development",
-        "Infrastructure-as-Code"
+        "UNIX",
+        "Linux",
+        "Windows"
       ],
       "pay_quote": null,
       "pay_source": null,

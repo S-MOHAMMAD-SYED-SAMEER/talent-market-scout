@@ -15,7 +15,7 @@ def counts(texts: list[str], listed: list[list[str]], aliases: dict[str, list[st
 
 
 def test_a_skill_the_llm_missed_is_still_counted():
-    """Seen in the Austin sample: Azure was in 8 postings, but the LLM listed it for only 4."""
+    """Seen in the Austin sample: 8 postings mention Azure, but the LLM listed it for only 5."""
     texts = ["We use Azure."] * 4 + ["Microsoft Azure or AWS", "AZURE DevOps", "cloud (azure)", "Azure/GCP"] + ["No cloud"]
     assert counts(texts, [["Azure"]] * 4 + [[]] * 5)["Azure"] == 8
 

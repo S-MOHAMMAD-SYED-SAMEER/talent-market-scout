@@ -58,7 +58,7 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `scout/tools.py` | Wraps the client as the `search_jobs` tool the model can call |
 | `scout/relevance.py` | Which postings count for the role, and why others do not. No LLM |
 | `scout/pay.py` | Checks pay quotes and turns them into yearly numbers. No LLM |
-| `scout/skills.py` | Checks skills and merges spelling variants. No LLM |
+| `scout/skills.py` | Finds and counts skills in the posting texts. No LLM |
 | `scout/stats.py` | Duplicates, recency, salary statistics, confidence, outlook. No LLM |
 | `scout/nodes.py` | Nodes that understand the request and gather postings |
 | `scout/analysis.py` | Nodes that read postings in batches and calculate the numbers |
@@ -85,7 +85,7 @@ number is calculated in Python, and Python checks what the LLM points at.
 | `dedupe_and_count` | no | Removes duplicates and off-topic titles, counts what is left |
 | `broaden` | yes | Suggests more titles and, once only, a wider area |
 | `split_batches` | no | Puts the postings into groups of 40 |
-| `read_batch` | yes | Reads one group; lists skills and copies the pay text. Runs once per group, side by side |
+| `read_batch` | yes | Reads one group; lists skills and their other names, and copies the pay text. Runs once per group, side by side |
 | `merge` | no | Joins the batches and calculates every number |
 | `write_brief` | yes | Words the facts. Python checks the wording and builds the `MarketBrief` |
 | `render` | no | Turns the brief into Markdown |
@@ -238,9 +238,27 @@ to 80K.
 
 ## How skills are counted
 
-The LLM lists skills with the exact spelling in the posting. Python drops any skill that is not
-written there, merges variants (Postgres = PostgreSQL, Power-BI = PowerBI), and counts each skill
-once per posting.
+The LLM **names** the skills; Python **counts** them. We changed this because Claude Haiku once listed Azure for only 5 of the
+8 Austin postings that mention it.
+
+1. The LLM lists the skills of each posting. Python drops any skill that is not written there.
+2. The LLM also gives other names for a skill, such as "continuous integration" for CI/CD.
+3. `names_to_find` puts all spellings of one skill together (Postgres = PostgreSQL). It ignores an alias that was given for
+   two skills, or that is a listed skill itself, because it would mix up the counts.
+4. `find_skills` searches every posting for every name: whole words, in any case. A posting counts once per skill, if
+   the text has a name **or** the LLM listed the skill for it.
+5. `count_skills` ranks them. In a tie, the skill the LLM listed more often comes first.
+
+Text matching has traps, and each has a rule:
+
+| Trap | Real example | Rule |
+|---|---|---|
+| Names of 1 or 2 letters | "R&D" is not R | Only safe forms count ("R programming", "Golang"); otherwise the LLM decides |
+| Ordinary words | "grow and excel" is not Excel | Needs a capital letter |
+| The employer's own name | "Employer: AMAZON WEB SERVICES, INC." is not a skill | Removed before searching |
+| Longer names | "JavaScript" is not Java | Whole words only |
+
+**Weak spot:** a mention is not always a requirement. "GitHub Copilot" also counts for GitHub.
 
 ## How the brief is written
 
@@ -281,9 +299,13 @@ Streamlit runs `app.py` again from the top after every click, so normal variable
 
 `ScoutLLM` has two chains of models:
 
-- **small**, for `ask` and `choose_tools`: Gemini 3.5 Flash-Lite or Claude Haiku 5.5. It reads and plans. Python checks its
-  answers, so a cheap model is good enough.
-- **writer**, for `write`: Gemini 3.8 Flash or Claude Sonnet 5.5. Only `write_brief` uses it, once per run.
+- **small**, for `ask`: Gemini 3.5 Flash-Lite or Claude Haiku 5.5. It checks the request and reads the postings, which is
+  most of the tokens. Python checks its answers, so a cheap model is good enough.
+- **writer**, for `write`: Gemini 3.8 Flash or Claude Sonnet 5.5. It words the brief, once per run.
+
+`plan` and `choose_tools` choose the searches. With Claude they use the writer (`writers_plan=True`): planning takes few
+tokens, but a bad job title costs a whole search. With Gemini they use the small model, because 3.8 Flash has only 20 free
+requests a day.
 
 `LLM_PROVIDER` picks the provider. With `gemini`, the two Gemini models replace each other when one fails, and Claude is
 used only if `ALLOW_CLAUDE_FALLBACK=true`, because Claude is never free. With `claude`, Gemini is the fallback.

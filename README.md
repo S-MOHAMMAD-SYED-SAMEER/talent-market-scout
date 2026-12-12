@@ -18,10 +18,10 @@ copy .env.example .env
 Fill in `.env`: a RapidAPI key subscribed to JSearch (free Basic plan), and a key for Gemini, Claude
 or both.
 
-| `LLM_PROVIDER` | Reads and plans | Writes the final wording (one call) | If a model fails |
-|---|---|---|---|
-| `gemini` | Gemini 3.5 Flash-Lite | Gemini 3.8 Flash | The other Gemini model; Claude only with `ALLOW_CLAUDE_FALLBACK=true` |
-| `claude` | Claude Haiku 5.5 | Claude Sonnet 5.5 | Gemini, if its key is set |
+| `LLM_PROVIDER` | Checks the request, reads postings | Plans the searches | Writes the final wording | If a model fails |
+|---|---|---|---|---|
+| `gemini` | Gemini 3.5 Flash-Lite | Gemini 3.5 Flash-Lite | Gemini 3.8 Flash | The other Gemini model; Claude only with `ALLOW_CLAUDE_FALLBACK=true` |
+| `claude` | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Sonnet 5.5 | Gemini, if its key is set |
 
 Gemini has a free tier. Every run ends with its tokens and estimated cost.
 
@@ -51,12 +51,12 @@ JSearch credits. A live run spends at most 12 credits; the free plan has 200 per
 ## Sample runs
 
 Both are real runs, saved in `samples/` as JSON, Markdown, and the questions with their answers. They were made
-with the current Claude setup: Haiku 5.5 reads and plans, Sonnet 5.5 writes the wording. Each used saved searches and
-cost about one US cent.
+with the current Claude setup: Haiku 5.5 reads the postings, Sonnet 5.5 plans the searches and writes the wording. Each
+used saved searches and cost about two US cents.
 
 | Request | Pause? | Result |
 |---|---|---|
-| "Data Analyst, Bangalore" | No | 20 postings, pay stated by 1, Competitive |
+| "Data Analyst, Bangalore" | No | 27 postings, pay stated by 1, Competitive |
 | "Engineer, Texas" | Yes, 2 questions (answers: software engineer; Austin, Texas) | 18 postings, pay stated by 7, Hard to fill |
 
 ## Test
@@ -72,6 +72,8 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 - **Python makes the numbers, the LLM makes the words.** The LLM copies pay text and lists skills;
   Python checks that both are in the posting before counting them. Wording that contains a number
   not found in the facts is replaced.
+- **Skill counts come from the text.** The LLM names the skills and their other names ("continuous integration" for
+  CI/CD). Python then counts the postings that mention them, so a skill the LLM overlooks in one posting still counts.
 - **Traceable.** The JSON lists every posting behind the numbers, with its link, skills and pay quote.
 - **Repeatable searches.** Python fixes the job titles, their order, the location and the dates. The
   model issues the tool calls and decides how many pages to read. If it skips a planned search, Python
@@ -95,9 +97,9 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
 
 - **A sample, not the whole market.** Searches return the first 10 to 20 results each.
 - **Runs are similar, not identical.** Temperature 0 is not available: the Claude 5.5 models reject it and
-  Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills read from a posting can vary a little, and
+  Gemini 3.5 Flash-Lite ignores it. The planned titles and the skills the LLM names can vary a little, and
   more if the fallback model takes over in the middle of a run.
-- **Pay is often missing**, especially in India: 1 of 20 Bangalore data analyst postings stated it. The
+- **Pay is often missing**, especially in India: 1 of 27 Bangalore data analyst postings stated it. The
   brief then says there is not enough data instead of guessing.
 - **More than 200 postings is tested with made-up data.** A run is capped at 12 credits
   (about 120 postings) to protect the free plan's 200 per month, so batching (40 postings per LLM
@@ -110,6 +112,8 @@ Tests use saved responses and a fake LLM. They never call JSearch or an LLM.
   are (6 of 18 in the Austin sample).
 - **Extreme salaries are kept.** Pay above 3 times the median, or below a third of it, is flagged in the run
   notes as a possible outlier. The median and the middle 50% limit its effect.
+- **A mention is not always a requirement.** Skill counts include any mention in the text, so "GitHub Copilot" also
+  counts for GitHub.
 - **Relevance is strict.** A posting counts only if its title contains the role's words, so some
   equivalent titles are missed.
 - **Exchange rates are fixed** in `scout/config.py` (11 December 2026).

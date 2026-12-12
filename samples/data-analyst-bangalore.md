@@ -1,30 +1,34 @@
 # Talent market brief: Data Analyst, Bangalore
-*2026-12-12, based on 20 relevant job postings in Bangalore*
+*2026-12-12, based on 27 relevant job postings in Bangalore*
 
 ## Summary
-The search found 20 relevant data analyst postings from 20 employers in Bangalore, and 10 of 14 dated postings (71%) were posted in the last 14 days. Only 1 of 20 postings (5%) states its pay, at INR 870,000 a year, so pay evidence is very thin. The most requested skills are SQL (13) and Power BI (12).
+The search found 27 relevant data analyst postings from 26 employers in Bangalore, and 12 of 17 dated postings (71%) were posted in the last 14 days. Only 1 of 27 postings (4%) state their pay, so pay information is limited. The most requested skills are SQL (19 postings) and Python (16 postings).
 
 ## Insights
-- **[Medium]** The search found 20 relevant postings from 20 employers in Bangalore. *(evidence: 20)*
-- **[Medium]** 10 of 14 dated postings (71%) were posted in the last 14 days. *(evidence: 14)*
-- **[Medium]** Only 1 of 20 postings (5%) state their pay. *(evidence: 20)*
+- **[Medium]** The search found 27 relevant postings from 26 employers in Bangalore. *(evidence: 27)*
+- **[Medium]** 12 of 17 dated postings (71%) were posted in the last 14 days. *(evidence: 17)*
+- **[Low]** Only one employer had more than one posting: YuvaIntern (2). *(evidence: 2)*
+- **[Medium]** Just 1 of 27 postings (4%) state their pay. *(evidence: 27)*
 - **[Low]** The only stated pay is INR 870,000 a year. *(evidence: 1)*
-- **[Medium]** The most requested skills across the 20 postings are SQL (13), Power BI (12), Python (12), Tableau (7) and Excel (6). *(evidence: 19)*
+- **[Medium]** The most requested skills across the 27 postings are SQL (19), Python (16), Power BI (15), Excel (11) and Tableau (8). *(evidence: 25)*
 
 ## Recommendations
 - **Job title:** Data Analyst
 - **Salary band:** Not enough data: only 1 of the 4 stated salaries needed
-- **Skills to lead with:** SQL, Power BI, Python, Tableau, Excel
+- **Skills to lead with:** SQL, Python, Power BI, Excel, Tableau
 
 ## Hiring outlook: Competitive
-**[Medium]** 20 employers are hiring for this profile, 71% of dated postings are from the last 14 days, and 30% of titles in the general searches ask for senior people.
+**[Medium]** 26 employers are hiring for this profile, 71% of dated postings are from the last 14 days, and 30% of titles in the general searches ask for senior people.
 
 ## Run notes
 - **Request:** Data Analyst, Bangalore
 - **Questions asked:** none, the request was clear
-- **Postings analysed:** 20 (links are in the JSON file)
+- **Postings analysed:** 27 (links are in the JSON file)
 - **Search:** data analyst jobs in Bangalore (in, 1 page): 10 postings
 - **Search:** senior data analyst jobs in Bangalore (in, 1 page): 10 postings
+- **Search:** junior data analyst jobs in Bangalore (in, 1 page): 10 postings
+- **Excluded:** 3 (different job title)
+- **Skill counts:** The LLM named the skills and their other names; Python counted the postings by text matching. A posting counts if its text has the skill or another name for it, or if the LLM listed the skill for it
 - **Assumption:** Salaries are shown in INR, based on the country
 - **Assumption:** The postings are a sample: each search returns the first 10 to 20 results, not every open job
 - **Assumption:** Pay given per month was multiplied by 12 to get a year (1 posting)
