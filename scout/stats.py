@@ -1,14 +1,8 @@
 """Every number is computed here, in plain Python. No LLM."""
 
-import re
 from collections import Counter
 
 from scout.state import Posting
-
-
-def words(text: str) -> set[str]:
-    """Lower-case words of a text: 'Sr. Data-Analyst' -> {'sr', 'data', 'analyst'}."""
-    return set(re.findall(r"[a-z0-9+#]+", text.lower()))
 
 
 def remove_duplicates(postings: list[Posting]) -> list[Posting]:
@@ -23,12 +17,6 @@ def remove_duplicates(postings: list[Posting]) -> list[Posting]:
         seen_jobs.add(job)
         unique.append(posting)
     return unique
-
-
-def is_relevant(posting: Posting, title_variants: list[str]) -> bool:
-    """Relevant = the posting title contains every word of at least one planned title."""
-    title_words = words(posting["title"])
-    return any(words(variant) <= title_words for variant in title_variants if words(variant))
 
 
 def top_employers(postings: list[Posting], limit: int = 5) -> list[tuple[str, int]]:

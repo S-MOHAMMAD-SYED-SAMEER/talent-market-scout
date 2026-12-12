@@ -27,6 +27,14 @@ class Posting(TypedDict):
     url: str  # link back to the posting, so numbers can be traced
 
 
+class Excluded(TypedDict):
+    """A posting we found but did not count."""
+
+    title: str  # title of the excluded posting
+    company: str  # its employer
+    reason: str  # why it was excluded
+
+
 class SearchPlan(TypedDict):
     """What to search for."""
 
@@ -59,7 +67,7 @@ class ScoutState(TypedDict, total=False):
     search_plan: SearchPlan  # current plan (replaced when broadened)
     messages: Annotated[list[AnyMessage], add_messages]  # tool calls and results
     postings: list[Posting]  # unique AND relevant postings
-    offtopic_count: int  # unique postings dropped because the title did not match
+    excluded: list[Excluded]  # unique postings that do not match the role, and why
     broaden_retries: int  # how many times we broadened (max 2)
     broaden_log: Annotated[list[str], add]  # what each broadening changed
     data_is_thin: bool  # True while we have fewer postings than the target

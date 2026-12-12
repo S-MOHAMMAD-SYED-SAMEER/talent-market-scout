@@ -1,7 +1,7 @@
-"""Duplicates and relevance."""
+"""Duplicates."""
 
 from scout.jsearch import to_posting
-from scout.stats import is_relevant, remove_duplicates
+from scout.stats import remove_duplicates
 from tests.conftest import load_fixture
 
 
@@ -25,9 +25,3 @@ def test_keeps_same_title_at_another_company():
 def test_real_postings_fetched_twice_are_counted_once():
     jobs = load_fixture("data_analyst_bangalore")["data"]["jobs"]
     assert len(remove_duplicates([to_posting(job) for job in jobs + jobs])) == 10
-
-
-def test_relevance_needs_every_word_of_one_title():
-    titles = ["data analyst", "business intelligence analyst"]
-    assert is_relevant(posting(job_title="Sr. Data-Analyst (SQL)"), titles)
-    assert not is_relevant(posting(job_title="Data Engineer"), titles)
