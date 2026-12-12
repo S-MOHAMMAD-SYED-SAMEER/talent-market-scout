@@ -24,8 +24,33 @@ MAX_CLARIFY_ROUNDS = 2  # after this we continue with a recorded assumption
 MIN_POSTINGS = 15  # "enough" unique relevant postings to analyse
 MAX_BROADEN_RETRIES = 2
 MAX_SEARCHES_PER_FETCH = 3
-MAX_PAGES_PER_SEARCH = 2
+MAX_PAGES_PER_SEARCH = 2  # the first round always uses 1 page, to save credits
 MAX_CREDITS_PER_RUN = 12
+
+# --- Analysis ---
+BATCH_SIZE = 40  # postings per LLM call
+RECENT_DAYS = 14  # "recent" means posted in the last 14 days
+TOP_SKILLS = 5  # how many skills the brief recommends
+
+# --- Hiring outlook: each limit reached is one sign that hiring is hard ---
+MANY_EMPLOYERS = 15  # this many employers want the same profile
+FRESH_SHARE = 50  # % of postings that are recent: demand is active now
+SENIOR_SHARE = 50  # % of titles asking for senior people, who are scarcer
+HIGH_CONFIDENCE = 30  # postings behind an insight
+MEDIUM_CONFIDENCE = 10
+MIN_SALARIES_FOR_RANGE = 4  # with fewer, a "middle 50%" means nothing
+
+# --- Salary ---
+# How many units of each currency one US dollar buys (European Central Bank; AED is fixed to USD).
+RATES_DATE = "rates of 2026-12-11"
+UNITS_PER_USD = {
+    "USD": 1, "INR": 92.42, "GBP": 0.77177, "EUR": 0.92421,
+    "CAD": 1.4348, "AUD": 1.5306, "SGD": 1.2961, "AED": 3.6725,
+}  # fmt: skip
+MIN_YEARLY_PAY_USD = 500  # anything outside these limits is not a salary
+MAX_YEARLY_PAY_USD = 1_000_000
+# Without a stated period, only amounts from here up can be yearly pay (other currencies: 15,000).
+YEARLY_IF_ABOVE = {"INR": 200_000}
 
 
 def missing_settings() -> list[str]:

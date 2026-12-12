@@ -35,6 +35,30 @@ class Excluded(TypedDict):
     reason: str  # why it was excluded
 
 
+class ExtractedFacts(TypedDict):
+    """What the LLM pointed at in one posting."""
+
+    posting_id: str  # which posting
+    skills: list[str]  # skills, checked to be written in the posting
+    pay_quote: str  # pay text copied from the posting, or "" (checked later in pay.py)
+
+
+class Salary(TypedDict):
+    """Pay stated by one posting, converted to a year in the brief's currency."""
+
+    posting_id: str  # which posting
+    quote: str  # the exact text or field values it came from
+    source: str  # "field" (JSearch salary fields) or "text" (the posting text)
+    low: int  # yearly minimum
+    high: int  # yearly maximum
+    value: int  # middle of low and high, used for the median
+    stated_currency: str  # currency before conversion
+    currency_assumed: bool  # True if the posting gave no currency
+    stated_period: str  # year, month, week, day or hour
+    period_assumed: bool  # True if the posting gave no period
+    limit: str  # "up to", "at least" or "" for a full range or exact amount
+
+
 class SearchPlan(TypedDict):
     """What to search for."""
 
@@ -73,9 +97,11 @@ class ScoutState(TypedDict, total=False):
     data_is_thin: bool  # True while we have fewer postings than the target
     credits_used: int  # JSearch credits spent in this run
 
-    # Output
+    # Analysis and output
+    extracted: list[ExtractedFacts]  # skills and pay quotes the LLM pointed at
+    salaries: list[Salary]  # verified yearly salaries
     analysis: dict  # numbers computed in Python
-    brief: dict  # the structured brief
+    brief: dict  # the MarketBrief as plain data (this is the JSON output)
     brief_markdown: str  # the readable brief
 
     # Run notes
