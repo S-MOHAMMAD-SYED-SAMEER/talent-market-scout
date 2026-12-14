@@ -45,8 +45,11 @@ Salaries are shown in the country's currency unless you name another ("Data Anal
 is remembered for later runs. Name another currency to change it, or delete it with `--forget-currency` or the button
 on the web page.
 
-The command line prints the brief and saves it to `output/`. Add `--offline` to use only saved searches and spend no
-JSearch credits. A live run spends at most 12 credits; the free plan has 200 per month.
+The command line prints the brief and saves it to `output/`. A live run spends at most 12 credits; the free plan has
+200 per month.
+
+Add `--offline` to reuse searches already saved in `cache/` and spend no JSearch credits. A fresh clone has none, so run
+the request once without `--offline` first. Offline runs still need both keys in `.env` and still call the LLM.
 
 ## Sample runs
 
